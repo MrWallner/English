@@ -189,6 +189,7 @@ Jede Regel braucht mindestens 4 Aufgaben vom Typ `gap`, `find`, `order` oder `se
 | `listen` | `say` (wird vorgelesen), optional `ans`, `de` | **mittel** · Hören und schreiben; ohne Sprachausgabe am Gerät wird die Aufgabe weggelassen |
 | `transform` | `q` (z. B. „Mach den Satz verneinend.“), `from`, `ans`/`accept` | **schwer** · Satz umformen |
 | `correct` | `sentence` (mit Fehlern, ohne Markierung), `n` (Anzahl Fehler), `mark` (die falschen Wörter – werden auf Hilfe-Stufe 2 markiert), `ans` | **schwer** · ganzen Satz verbessern |
+| `coach` | `title`, `steps` (siehe „Lerncoach“), optional `goal`, `summary`, `map` | **mittel** · Lernweg: erklären, ausprobieren, Fehler sofort aufarbeiten, nachfragen |
 
 **Bilder in Aufgaben:** Jede Aufgabe kann `img: 'units/bilder/u4-cheetah.jpg'` (ein Bild) oder `imgs: [ … , … ]` (zwei oder drei Bilder, z. B. zwei Tiere zum Vergleichen) haben – auch Lesetexte. Bilder werden nie abgeschnitten (Hoch- und Querformat gehen). Dateinamen mit Unit-Kürzel beginnen (`u4-…`), damit nichts mit älteren Units kollidiert. Die Lehrerseite prüft, ob alle Bilder hochgeladen sind („✓ Alle 65 Bilder gefunden“ bzw. Liste der fehlenden). Fehlt ein Bild, sehen die Kinder einfach kein Bild – kein kaputtes Symbol.
 
@@ -318,6 +319,49 @@ plan: {example: 'A plane is faster than a car. Football is more interesting than
 - Die Rückmeldung nennt bei mehreren Sätzen, welcher schon passt („Satz 1 passt ✓ …“). Auf der Lehrerseite rechnet ein Plan mit ca. 40 Sekunden.
 
 Ausnahmen: Bei Übersetzungs-Aufgaben (`sent`, Buchstabensalat, Vokabeltrainer) ist das deutsche Wort die Aufgabe selbst. Bei Grammatik-Lücken darf die **englische Grundform** in Klammern stehen („(fast)“), weil das Bilden der Form die eigentliche Arbeit ist. Ab der HÜ, in der Komparativ und Superlativ gemischt vorkommen, muss das Kind den Satz lesen, um die richtige Form zu wählen.
+
+### Lerncoach (`coach`) – beibringen statt abprüfen
+Ein Lernweg aus kleinen Schritten, so wie ein Lehrer neben dem Kind sitzt. Jeder Schritt: (entdecken →) erklären → ausprobieren. Bei einem Fehler erklärt der Coach sofort, **warum** genau diese Antwort falsch ist, und gibt gleich eine ähnliche Aufgabe; die falsche Aufgabe kommt kurz danach noch einmal. Nach der ersten richtigen Antwort fragt er einmal „Warum?“ nach (verstanden oder geraten?). Ein Schritt ist geschafft nach `need` richtigen Antworten hintereinander (Standard 2). Starke Kinder sind schnell durch, schwache bekommen mehr Erklärung und Übung. Schafft ein Kind einen Schritt nicht, steht am Ende „üben wir noch“ und die Regel erscheint unter „Regel üben“.
+```js
+{t: 'coach', title: 'Den Weg beschreiben', map: 'town',
+ goal: 'Hi! Heute lernst du …',                       // erster Bildschirm (optional)
+ summary: '- **Go straight on.** = …',                // Zusammenfassung am Ende (optional)
+ steps: [
+  {title: 'Geradeaus, links, rechts', rule: 'directions: turn left / turn right / go straight on', need: 3,
+   discover: {text: 'Schau dir die Pfeile an:', show: ['⬆️ Go straight on.', '⬅️ Turn left.'], q: 'Was bedeutet wohl „Turn left“?', right: 'Biege links ab.', wrong: ['…', '…'], why: '…'},
+   explain: 'Mit diesen drei Sätzen beschreibst du einen Weg: …',   // kurz, 3–6 Zeilen, mit Merktrick
+   items: [
+     {q: '⬅️ Welcher Satz passt?', right: 'Turn left.', wrong: ['Turn right.', 'Go straight on.'], fix: {'Turn right.': 'right heißt rechts …'}},
+     {q: 'Du willst zum Bahnhof 🚉. Was tust du an der Kreuzung?', mark: 'L', right: 'Turn left.', wrong: […], fix: {…}},   // mark = Ort auf der Karte hervorheben
+     {q: 'Schreib auf Englisch: Biege rechts ab.', ans: ['Turn right.'], fix: {'turn left': '…'}, tips: [{re: 'go right', hint: '…'}], hint: '…'}
+   ],
+   why: [{q: 'Woran erkennst du auf der Karte, wo links ist?', right: '…', wrong: ['…', '…'], why: '…'}],
+   remember: 'turn left = links abbiegen · …',   // erscheint nach Fehlern als „Merke“
+   can: 'Du kannst sagen, wo jemand abbiegen soll.'}
+ ]}
+```
+- **Jeder Schritt wird beim Start der HÜ eine eigene Aufgabe** – der Balken bewegt sich, und die Kinder können zwischen den Schritten pausieren. In der Unit-Datei bleibt es ein `coach` mit mehreren `steps`.
+- `items`: 5–7 pro Schritt, gemischt Auswahl (`right`/`wrong`) und Schreiben (`ans`, optional `accept`). Von leicht nach schwer ordnen; der Coach nimmt sie der Reihe nach, bis der Schritt sitzt.
+- **`fix` ist das Herz des Coaches:** Zu jeder falschen Auswahl und zu typischen falschen Eingaben eine Erklärung, die sagt, WARUM es falsch ist (nicht nur die Lösung). `tips` = Muster für Teile einer Eingabe. Ohne `fix` greifen `errors` der Unit, dann die automatische Wort-für-Wort-Rückmeldung (siehe unten), dann `hint`.
+- `why`: Verständnisfragen, die man nicht durch Raten oder Abschreiben beantworten kann. Falsch beantwortet → Erklärung, und der Schritt braucht wieder richtige Antworten in Folge.
+- `discover`: optional; das Kind errät aus Beispielen die Bedeutung, bevor die Regel kommt.
+- `map`: Stadtplan aus `maps` (siehe unten). Die Karte erscheint bei der Erklärung und bei Fragen mit `mark` (Ort hervorgehoben) oder `map: true`. Bei anderen Fragen nicht – sie würde nur ablenken.
+- Zusammenfassung erst am Ende des letzten Schritts, mit allen Schritten und ✓ bzw. „üben wir noch“.
+- Merktricks prüfen: Sie müssen immer stimmen (z. B. „**l**inks = **l**eft, **r**echts = **r**ight“, nicht „die Hand, die ein L bildet“ – das hängt davon ab, wie man die Hand hält).
+- Zu jeder `rule` eines Schritts genug Aufgaben in `extras` (mind. 4), damit Zusatzrunde, Wiederholungen und Nachüben Material haben.
+- Lehrerseite: rechnet ca. 80 Sekunden pro Schritt. Die Mindestzeit (15 Min.) und die Zusatzrunde gelten wie bei allen HÜs – in der **Vorschau** gibt es beides nicht.
+
+**maps – Stadtplan für Wegbeschreibungen:**
+```js
+maps: { town: {dir: 'up', rows: ['K.L#M.N', '#######', '..A#B..', '..C#D..', '..E#F..', '...*...'],
+               legend: {A: ['🏦', 'bank'], B: ['🏫', 'school'], …}} }
+```
+`#` Straße · `.` leer · `*` Standort des Kindes (Pfeil zeigt die Blickrichtung `dir`: up/down/left/right) · Buchstaben = Orte aus `legend` (Emoji + englisches Wort; lange Wörter mit `\u00ad` trennbar, z. B. `'super\u00admarket'`).
+
+### Rückmeldungen bei Satzaufgaben (eingebaut)
+- **Wort für Wort:** Das Programm vergleicht die Antwort mit der ähnlichsten richtigen Lösung und sagt, WO der Fehler ist: „Ein Wort ist falsch geschrieben: „bakn““ · „Es fehlt ein Wort nach „next““ · „Das Wort „near“ passt hier nicht“ · „Das Wort „please“ gehört nicht in den Satz“ · „Alle Wörter stimmen – nur die Reihenfolge noch nicht“. Beim ersten Fehler ohne Lösung, nach dem letzten Versuch mit Lösung und „Dein Fehler: bakn → bank“. Eigene Erklärungen (`fix`, `errors`) haben Vorrang.
+- **Apostroph und Komma:** its statt it’s, dont statt don’t → richtig, mit Hinweis „Achte noch auf den Apostroph“. Gilt für alle Satz- und Lückenaufgaben.
+- **Gleichwertige Formulierungen** über `normalize` in der Unit freischalten, z. B. für Wegbeschreibungen: `["\\bon your (left|right)\\b", "on the $1"]`, `["\\bon the (left|right)(-hand)? side\\b", "on the $1"]`, `["\\bit is\\b", "it's"]`. In `ans` dann nur noch eine Form nötig.
 
 ### Erklärungen in kleinen Schritten
 Grammatik wird **nicht** als lange Textseite erklärt, sondern in kleinen Schritten, jeweils direkt vor den Aufgaben, die sie brauchen (z. B. HÜ 2: zuerst -er + than, später Schreibweise, dann lange Adjektive, zuletzt good/bad). Jeder Schritt: ein kurzer Gedanke mit Beispiel, dann eine Verständnisfrage. Ist sie falsch, kommt eine Erklärung und eine zweite, ähnliche Frage. Am Ende eine kurze „Merke“-Box. Die Schritte zählen nicht zur Wertung.
