@@ -199,7 +199,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.0'
+  version: '10.1'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -951,20 +951,22 @@ function coachChoice(a){
 function coachType(){
   const a=currentTask();if(!a||a.t!=='coach')return;const co=coState(a),c=co.cur;if(!c||c.done)return;
   const it=coItem(a),S=a.steps[co.s],raw=String($('#answer')?.value||'').trim();if(!raw)return;
-  const U=cur.unit,cr=canon(raw,U),ok=it.ans.some(x=>canon(x,U)===cr)||(it.accept||[]).some(r=>RX(r).test(cr));cur.d.stepSec=0;
+  const U=cur.unit,cr=canon(raw,U),loose=looseMatch(raw,it.ans,U);
+  const ok=it.ans.some(x=>canon(x,U)===cr)||(it.accept||[]).some(r=>RX(r).test(cr))||!!loose;cur.d.stepSec=0;
   if(!ok&&isJunk(raw,it.ans)){c.msg='Versuch es wirklich – schreib, was du glaubst. Unsinn zählt nicht als Versuch.';c.val=raw;render();return}
   if(!ok){const soft=softReject(c,cr);if(soft){c.msg=soft;c.val=raw;render();return}}
-  if(ok){c.done=true;c.ok=true;c.first=c.tries===0;c.val=raw;c.msg=c.first?`${PRAISE[co.n%4]} ${it.ok||''}`:'✓ Richtig – diesmal mit Hilfe. Gleich kommt noch eine ähnliche Aufgabe.';coRecord(a,c);save();render();return}
+  if(ok){c.done=true;c.ok=true;c.first=c.tries===0;c.val=raw;c.msg=(c.first?`${PRAISE[co.n%4]} ${it.ok||''}`:'✓ Richtig – diesmal mit Hilfe. Gleich kommt noch eine ähnliche Aufgabe.')+(loose?.note?' '+loose.note:'');coRecord(a,c);save();render();return}
   c.tries++;c.val=raw;
   // fix: genau diese falsche Antwort → Erklärung · tips: [{re, hint}] → Erklärung, wenn das Muster vorkommt
   const fix=(it.fix&&Object.entries(it.fix).find(([k])=>canon(k,U)===cr)?.[1])||(it.tips||[]).find(t=>RX(t.re).test(cr))?.hint;
   if(c.tries===1){
-    const w=it.ans[0].split(' ');
-    const hint=fix||errorHint(cr,U)||it.hint||(w.length>2?`So beginnt es: „${w.slice(0,1).join(' ')} …“`:`Es beginnt mit „${it.ans[0][0]}“.`);
+    // Reihenfolge: eigene Erklärung → typischer Grammatikfehler → genau zeigen, wo der Fehler ist → allgemeiner Tipp
+    const hint=fix||errorHint(cr,U)||diffHint(raw,it.ans,U)||it.hint||`Es beginnt mit „${it.ans[0].split(' ')[0]}“.`;
     c.msg=`Noch nicht ganz. ${hint} Versuch es noch einmal.`;c.hintAt=Date.now();c.lastHint=hint;save();render();
     return;
   }
-  c.done=true;c.ok=false;c.first=false;c.msg=`So heißt es richtig: ${quoteEnd(it.ans[0])} ${fix||(S.remember?'Merke: '+S.remember:'')}`;coRecord(a,c);save();render();
+  const W=wordDiff(raw,it.ans,U),shown=W?.ans||it.ans[0];
+  c.done=true;c.ok=false;c.first=false;c.msg=`So heißt es richtig: ${quoteEnd(shown)} ${diffFixes(raw,it.ans,U)} ${fix||(S.remember?'Merke: '+S.remember:'')}`;coRecord(a,c);save();render();
 }
 function renderMap(id,mark){
   const M=(cur.unit.maps||{})[id];if(!M)return'';
@@ -1906,12 +1908,64 @@ function rulesHint(rules,raw,U){
   }
   return null;
 }
+/* ---------- Genau sagen, WAS am Satz falsch ist ----------
+   Vergleicht die Antwort Wort für Wort mit der ähnlichsten richtigen Lösung:
+   falsch geschriebenes Wort · falsches Wort · fehlendes Wort (mit Stelle) · überflüssiges Wort · nur die Reihenfolge falsch.
+   Verrät beim ersten Fehler nicht die Lösung, sondern zeigt, WO der Fehler ist. */
+const wordsOf=(s,U)=>canon(s,U).replace(/[.,!?;:"“”„]/g,' ').split(/\s+/).filter(Boolean);
+function wordDiff(raw,answers,U){
+  const A0=wordsOf(raw,U);let best=null;
+  for(const ans of answers){const B0=wordsOf(ans,U),n=A0.length,m=B0.length;
+    const D0=Array.from({length:n+1},(_,i)=>Array.from({length:m+1},(_,j)=>i?(j?0:i):j));
+    for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D0[i][j]=Math.min(D0[i-1][j]+1,D0[i][j-1]+1,D0[i-1][j-1]+(A0[i-1]===B0[j-1]?0:1));
+    const d=D0[n][m];if(!best||d<best.d)best={d,A:A0,B:B0,D:D0,ans}}
+  if(!best||!best.d)return null;
+  const{A,B,D}=best,ops=[];let i=A.length,j=B.length;
+  while(i||j){
+    if(i&&j&&D[i][j]===D[i-1][j-1]+(A[i-1]===B[j-1]?0:1)){ops.unshift({op:A[i-1]===B[j-1]?'eq':'sub',a:A[i-1],b:B[j-1],i:i-1});i--;j--}
+    else if(i&&D[i][j]===D[i-1][j]+1){ops.unshift({op:'extra',a:A[i-1],i:i-1});i--}
+    else{ops.unshift({op:'miss',b:B[j-1],i});j--}
+  }
+  best.ops=ops;best.order=A.length===B.length&&[...A].sort().join(' ')===[...B].sort().join(' ');
+  return best;
+}
+function diffHint(raw,answers,U){
+  const W=wordDiff(raw,answers,U);if(!W)return null;
+  if(W.order)return'Alle Wörter stimmen – nur die Reihenfolge noch nicht.';
+  if(W.d>Math.max(3,Math.ceil(W.B.length/2)))return null;   // zu verschieden – dann lieber ein allgemeiner Hinweis
+  const spell=[],wrong=[],extra=[],miss=[];
+  W.ops.forEach((o,k)=>{
+    if(o.op==='sub')(lev(o.a,o.b)<=Math.max(1,Math.round(o.b.length/3))||[...o.a].sort().join('')===[...o.b].sort().join('')?spell:wrong).push(o.a);   // Buchstaben vertauscht (bakn) = Rechtschreibung
+    else if(o.op==='extra')extra.push(o.a);
+    else if(o.op==='miss'){const before=W.ops.slice(0,k).reverse().find(x=>x.op!=='miss'&&x.a);miss.push(before?`nach „${before.a}“`:'am Anfang')}
+  });
+  const q=L=>L.map(x=>`„${x}“`).join(', '),parts=[];
+  if(spell.length)parts.push(spell.length===1?`Ein Wort ist falsch geschrieben: ${q(spell)}.`:`Diese Wörter sind falsch geschrieben: ${q(spell)}.`);
+  if(wrong.length)parts.push(wrong.length===1?`Das Wort ${q(wrong)} passt hier nicht.`:`Diese Wörter passen hier nicht: ${q(wrong)}.`);
+  if(miss.length)parts.push(miss.length===1?`Es fehlt ein Wort ${miss[0]}.`:`Es fehlen Wörter (${miss.join(', ')}).`);
+  if(extra.length)parts.push(extra.length===1?`Das Wort ${q(extra)} gehört nicht in den Satz.`:`Diese Wörter gehören nicht in den Satz: ${q(extra)}.`);
+  return parts.slice(0,2).join(' ')||null;
+}
+// nach dem letzten Versuch: „Dein Fehler: bakn → bank“
+function diffFixes(raw,answers,U){
+  const W=wordDiff(raw,answers,U);if(!W||W.order||W.d>4)return'';
+  const L=W.ops.filter(o=>o.op==='sub').map(o=>`${o.a} → ${o.b}`).concat(W.ops.filter(o=>o.op==='miss').map(o=>`es fehlt „${o.b}“`)).concat(W.ops.filter(o=>o.op==='extra').map(o=>`„${o.a}“ zu viel`));
+  return L.length?`Dein Fehler: ${L.join(', ')}.`:'';
+}
+// Nur Apostroph (its / it's, dont / don't) oder Komma anders → richtig, mit kurzem Hinweis
+function looseMatch(raw,answers,U){
+  const strip=x=>canon(x,U).replace(/['’,]/g,'').replace(/\s+/g,' ').trim(),r=strip(raw);
+  const m=answers.find(x=>strip(x)===r);if(!m)return null;
+  const have=new Set(wordsOf(raw,U)),miss=wordsOf(m,U).filter(w=>/'/.test(w)&&!have.has(w));
+  return{ans:m,note:miss.length?`Achte noch auf den Apostroph: ${miss.join(', ')}.`:''};
+}
 function evaluate(a,raw,U){
   U=U||cur.unit;
   const c=canon(raw,U),list=a.t==='find'?a.fix:(a.ans||[]),acc=a.accept||[];
   let ok=list.some(x=>canon(x,U)===c)||acc.some(r=>RX(r).test(c));
   if(!ok&&!list.length&&!acc.length&&a.rules)ok=!errorHint(c,U)&&rulesHint(a.rules,raw,U)===null;
   if(ok)return{ok:true};
+  if(list.length){const L=looseMatch(raw,list,U);if(L)return{ok:true,note:L.note}}
   let hint=errorHint(c,U);
   if(!hint&&a.rules)hint=rulesHint(a.rules,raw,U);
   if(!hint&&a.keys){   // Stichwort-Satz: Welches Stichwort fehlt noch?
@@ -1919,6 +1973,7 @@ function evaluate(a,raw,U){
     if(miss.length)hint=`Verwende alle Stichwörter – es fehlt noch: ${miss.map(x=>'„'+x+'“').join(', ')}.`;
     else if(a.rule&&/than|Komparativ|lange Adjektive/.test(a.rule)&&!/\bthan\b/.test(c))hint='Bei einem Vergleich brauchst du than (= als).';
   }
+  if(!hint&&SENT_TYPES.includes(a.t)&&list.length)hint=diffHint(raw,list,U);
   if(!hint&&a.else)hint=a.else;
   const near=list.some(x=>{const cx=canon(x,U);return cx.length>=4&&lev(c,cx)<=(SENT_TYPES.includes(a.t)?2:1)});
   return{ok:false,hint,near};
@@ -1972,7 +2027,7 @@ function checkTyped(){
     st.final=raw;st.showSol=false;
     const first=st.tries===1&&(a.t!=='find'||st.clickOk);
     const capNote=SENT_TYPES.includes(a.t)&&a.caps!==false&&isLadder(a)&&/^[a-z]/.test(raw)?' Tipp: Schreib den Satzanfang groß.':'';
-    st.msg=(first?'✓ Richtig!':'✓ Richtig – diesmal mit Hilfe. Du übst das später noch einmal.')+capNote+(a.t==='find'&&a.why?' '+a.why:'');
+    st.msg=(first?'✓ Richtig!':'✓ Richtig – diesmal mit Hilfe. Du übst das später noch einmal.')+(r.note?' '+r.note:'')+capNote+(a.t==='find'&&a.why?' '+a.why:'');
     st.msgGood=true;
     complete(a,first);
   }else if(isLadder(a)){
