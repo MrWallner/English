@@ -7,7 +7,9 @@ registerUnit({
   demo: true,                      // erscheint nur auf der Lehrerseite (Vorschau), nicht bei den Links
   book: 'Beispiel',
   title: 'Neue Aufgabentypen',
-  normalize: [["\\bon (her|his|your) own\\b", "alone"]],
+  normalize: [["\\bon (her|his|your) own\\b", "alone"],
+              // Wegbeschreibungen: gleichwertige Formulierungen gelten auch als richtig
+              ["\\bon your (left|right)\\b", "on the $1"], ["\\bon the (left|right)(-hand)? side\\b", "on the $1"], ["\\bit is\\b", "it's"]],
   distract: ['to', 'wears', 'going', 'goes'],   // falsche Bausteine für die Hilfe-Stufe 3
 
   words: {
@@ -63,7 +65,7 @@ registerUnit({
            discover: {text: 'Ein Tourist fragt nach dem Weg. Schau dir die Pfeile an:', show: ['⬆️ Go straight on.', '⬅️ Turn left.', '➡️ Turn right.'],
                       q: 'Was bedeutet wohl „Turn left“?', right: 'Biege links ab.', wrong: ['Biege rechts ab.', 'Geh geradeaus.', 'Bleib stehen.'],
                       why: 'turn = abbiegen, left = links. Der Pfeil ⬅️ hat es dir schon verraten.'},
-           explain: 'Mit diesen drei Sätzen beschreibst du einen Weg:\n\n- **Go straight on.** = Geh geradeaus. ⬆️\n- **Turn left.** = Biege links ab. ⬅️\n- **Turn right.** = Biege rechts ab. ➡️\n\nTrick für links: Halte beide Hände hoch, Daumen abgespreizt. Die Hand, die ein **L** bildet, ist **links** (left).',
+           explain: 'Mit diesen drei Sätzen beschreibst du einen Weg:\n\n- **Go straight on.** = Geh geradeaus. ⬆️\n- **Turn left.** = Biege links ab. ⬅️\n- **Turn right.** = Biege rechts ab. ➡️\n\nMerktrick: **l**inks = **l**eft, **r**echts = **r**ight – beide Wörter beginnen mit demselben Buchstaben.',
            items: [
              {q: '⬅️ Welcher Satz passt zum Pfeil?', right: 'Turn left.', wrong: ['Turn right.', 'Go straight on.'], fix: {'Turn right.': 'right heißt rechts. Der Pfeil zeigt nach links → left.', 'Go straight on.': 'Go straight on heißt geradeaus ⬆️. Der Pfeil zeigt nach links.'}},
              {q: 'Du gehst vom ⭐ die Straße hinauf bis zur großen Kreuzung. Du willst zum Bahnhof 🚉. Was musst du an der Kreuzung tun?', mark: 'L', right: 'Turn left.', wrong: ['Turn right.', 'Go straight on.'],
