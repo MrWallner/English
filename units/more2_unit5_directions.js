@@ -559,7 +559,7 @@ She took him to the police station. An hour later, father and son met again. “
       {img: 'units/bilder/u5-railway-station.jpg', pic: true, en: 'railway station', de: 'Bahnhof', alt: ['train station'], ex: 'The train to Salzburg leaves from the ___ at ten.', wrong: ['chemist’s', 'music shop', 'restaurant']},
       {img: 'units/bilder/u5-hospital.jpg', pic: true, en: 'hospital', de: 'Krankenhaus', ex: 'My aunt is a nurse. She works at the ___.', wrong: ['cinema', 'music shop', 'post office']},
       // MORE Words and Phrases
-      {img: 'units/bilder/u5-cross.jpg', pic: true, en: 'cross', de: 'überqueren', ex: 'Be careful when you ___ the road!', wrong: ['offer', 'bother', 'interrupt']},
+      {img: 'units/bilder/u5-cross.jpg', en: 'cross', de: 'überqueren', ex: 'Be careful when you ___ the road!', wrong: ['offer', 'bother', 'interrupt']},
       {img: 'units/bilder/u5-map.jpg', pic: true, en: 'map', de: '(Land-)Karte, Stadtplan', ex: 'Look at the ___. Vienna is in the east of Austria.', wrong: ['pocket', 'guest', 'review'], trap: {card: 'Fast! card ist eine Spielkarte oder Grußkarte. Eine Landkarte ist ein m…'}},
       {img: 'units/bilder/u5-second.jpg', en: 'second', de: 'zweiter/zweite/zweites; Sekunde', ex: 'Wait a ___! I’m almost ready.', wrong: ['pocket', 'map', 'guest'], trap: {secound: 'Fast! Achte auf die Schreibweise: s-e-c-o-n-d.'}},
       {img: 'units/bilder/u5-go-straight-on.jpg', en: 'go straight on', de: 'geradeaus weitergehen', alt: ['go straight ahead'], ex: 'Don’t turn at the church. ___ to the end of the road.', target: 'Go straight on', wrong: ['Change trains', 'Cross over', 'Turn round'], trap: {'go straight': 'Fast! Es fehlt noch ein Wort am Ende: go straight …'}},
