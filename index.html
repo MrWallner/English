@@ -54,6 +54,10 @@ label{display:block;font-size:.9rem;font-weight:600}
 .clock.reached{color:var(--good);font-weight:600}
 .reading{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#fffaf0;border:1px solid #ead9b4;border-radius:12px;padding:14px 18px;line-height:1.75;white-space:pre-line}
 .keys{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.keys span{background:#fff;border:2px solid #cbb8c9;border-radius:10px;padding:6px 12px;font-weight:700;font-size:1.05rem}
+.coach{display:flex;gap:10px;align-items:flex-start;background:#f4f1ff;border-radius:12px;padding:10px 14px;margin:10px 0}.coach .cav{font-size:1.6rem;line-height:1.2}.coach p{margin:.3em 0}.coach ul{margin:.3em 0;padding-left:1.2em}
+.tmap{display:grid;gap:2px;max-width:420px;margin:10px auto 4px;background:#e2dccb;padding:4px;border-radius:10px}
+.tmap div{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.62rem;border-radius:4px;text-align:center;line-height:1.1;overflow:hidden}
+.tmap .mr{background:#bdbdbd}.tmap .mb{background:#d5e6c4}.tmap .mp{background:#fff;hyphens:manual;overflow-wrap:anywhere;padding:0 1px}.tmap .mp span{font-size:1.35rem}.tmap .mk{outline:3px solid var(--brand);outline-offset:-3px}.tmap .my{font-size:1.2rem}.tmap .my small{font-size:.8rem}
 .plan{background:#f3f8ee;border:1px solid #cfe3bd;border-radius:10px;padding:9px 13px;margin:10px 0;font-size:.95rem;line-height:1.6}
 button.small{min-height:32px;padding:4px 10px;font-size:.85rem;margin-top:6px}
 .gapw{white-space:nowrap;letter-spacing:.05em;font-family:ui-monospace,Menlo,Consolas,monospace}
@@ -195,7 +199,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '9.9'
+  version: '10.0'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -260,9 +264,9 @@ function nameProblem(name){
 function dateStr(d=new Date()){const p=n=>String(n).padStart(2,'0');return`${p(d.getDate())}.${p(d.getMonth()+1)}.${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`}
 const LS_LABEL={S:'🟢 sicher',U:'🟡 überwiegend sicher',B:'🟠 braucht noch Übung','-':'–'};
 const DEFAULT_TOPIC={mc:'vocabulary',gap:'vocabulary',match:'vocabulary',sent:'grammar',order:'grammar',find:'grammar',reading:'reading',pic:'picture',open:'writing',
-  odd:'vocabulary',letters:'vocabulary',sort:'vocabulary',cloze:'grammar',dialog:'reading',listen:'vocabulary',transform:'grammar',correct:'grammar'};
+  odd:'vocabulary',letters:'vocabulary',sort:'vocabulary',cloze:'grammar',dialog:'reading',listen:'vocabulary',transform:'grammar',correct:'grammar',coach:'grammar'};
 // Schwierigkeit 1 leicht · 2 mittel · 3 schwer (in der Unit-Datei mit lvl überschreibbar)
-const DEFAULT_LVL={mc:1,match:1,odd:1,letters:1,sort:2,gap:2,order:2,dialog:2,find:2,listen:2,sent:2,pic:2,reading:2,cloze:2,transform:3,correct:3,open:3};
+const DEFAULT_LVL={mc:1,match:1,odd:1,letters:1,sort:2,gap:2,order:2,dialog:2,find:2,listen:2,sent:2,pic:2,reading:2,cloze:2,transform:3,correct:3,open:3,coach:2};
 const lvlOf=t=>t.lvl||(t.t==='cloze'&&/\[\[/.test(t.text||'')?3:DEFAULT_LVL[t.t]||2);
 // Satz-Schreibaufgaben mit Hilfe-Treppe (Hinweis → Satzgerüst → Bausteine)
 const SENT_TYPES=['sent','pic','open','transform','correct','listen'];
@@ -328,6 +332,19 @@ function validateUnit(U){
       case'match':if(!Array.isArray(t.words)||t.words.length<3)P.push(`${where}: words (mind. 3) fehlt`);else t.words.forEach(w=>{if(!W[w])P.push(`${where}: Wort „${w}“ fehlt in words`)});break;
       case'find':if((String(t.sentence).match(/\*[^*]+\*/g)||[]).length!==1)P.push(`${where}: sentence braucht genau ein *falsches* Wort`);if(!t.fix?.length)P.push(`${where}: fix fehlt`);break;
       case'reading':if(!R[t.reading])P.push(`${where}: Lesetext „${t.reading}“ fehlt`);break;
+      case'coach':if(!t.title||!Array.isArray(t.steps)||!t.steps.length){P.push(`${where}: title und steps nötig`);break}
+        t.steps.forEach((S,k)=>{const w=`${where}, Schritt ${k+1}`;
+          if(!S.explain)P.push(`${w}: explain fehlt`);
+          if(!Array.isArray(S.items)||S.items.length<2)P.push(`${w}: mindestens 2 items nötig`);
+          if((S.need||2)>(S.items||[]).length)P.push(`${w}: need ist größer als die Zahl der items`);
+          [S.discover,...(S.why||[]),...(S.items||[])].filter(Boolean).forEach((it,m)=>{
+            if(!it.q)P.push(`${w}: Frage ohne q`);
+            if(it.ans){if(!it.ans.length)P.push(`${w}: ans leer`)}else if(!it.right||!Array.isArray(it.wrong)||!it.wrong.length)P.push(`${w}: „${String(it.q||'').slice(0,40)}“ braucht right/wrong oder ans`);
+            else if(it.wrong.includes(it.right))P.push(`${w}: richtige Antwort steht auch bei wrong`);
+            const mp=typeof it.map==='string'?it.map:(it.map||it.mark)?(S.map||t.map):null;
+            if((it.map||it.mark)&&!mp)P.push(`${w}: Frage bezieht sich auf eine Karte, aber es ist keine angegeben (map)`);
+            else if(mp&&!(U.maps||{})[mp])P.push(`${w}: Karte „${mp}“ fehlt`);
+            else if(it.mark&&mp&&!(U.maps[mp].legend||{})[it.mark])P.push(`${w}: mark „${it.mark}“ gibt es auf der Karte nicht`)})});break;
       case'odd':if(!Array.isArray(t.items)||t.items.length<3||!t.items.includes(t.odd))P.push(`${where}: items (mind. 3) und odd (eines der items) nötig`);break;
       case'letters':if(!t.word||!t.de)P.push(`${where}: word und de nötig`);break;
       case'sort':if(!Array.isArray(t.groups)||t.groups.length<2||!Array.isArray(t.items)||t.items.length<3||t.items.some(x=>!Array.isArray(x)||x[1]==null||x[1]>=t.groups.length))P.push(`${where}: groups (mind. 2) und items [Text, Gruppennummer] (mind. 3) nötig`);break;
@@ -494,7 +511,7 @@ function complete(a,first,errWords){
   if(view==='practice')return pAfter(a,first);
   if(!first&&!errWords)errWords=wordsWithError(a)||undefined;
   const st=a.st;st.done=true;st.first=first;cur.d.stepSec=0;
-  if(!first&&!a.control){st.errWords=errWords||a.w||[];if(!a.stair)scheduleReview(a,st.errWords)}   // Stufen der Schreibtreppe lösen keine Wiederholung aus – die Treppe selbst ist die Übung
+  if(!first&&!a.control){st.errWords=errWords||a.w||[];if(!a.stair&&a.t!=='coach')scheduleReview(a,st.errWords)}   // Stufen der Schreibtreppe lösen keine Wiederholung aus – die Treppe selbst ist die Übung
   else if(!first&&a.control)st.errWords=a.w||[];
   else if(first&&a.review&&a.stage===1)scheduleReview(a,[]);
   save();
@@ -683,6 +700,7 @@ function weakOf(d){
     const bad=new Set(st.first?[]:(st.errWords&&st.errWords.length?st.errWords:a.w||[]));
     (a.w||[]).forEach(w=>{W[w]=!bad.has(w)});
     if(a.rule)R[a.rule]=!!st.first;
+    if(a.t==='coach')(a.steps||[]).forEach((S,k)=>{if(S.rule)R[S.rule]=!(st.co?.weak||[]).includes(k)});
   }
   const U=cur.unit;
   return{words:Object.keys(W).filter(w=>!W[w]&&U.words[w]),rules:Object.keys(R).filter(r=>!R[r])};
@@ -694,6 +712,7 @@ function stats(d){
     if(a.t==='intro')continue;
     if(a.control){if(st.done){ctlTotal++;if(st.first)ctlOk++}continue}
     if(a.t==='reading'){(st.ans||[]).forEach(x=>{if(x&&x.done){practice++;if(x.ok)first++}});continue}
+    if(a.t==='coach'){(st.co?.res||[]).forEach(x=>{practice++;if(x)first++});continue}
     if(!st.done||st.skipped)continue;
     if(a.t==='cloze'&&st.firstRes){practice+=st.firstRes.length;first+=st.firstRes.filter(Boolean).length;continue}
     practice++;if(st.first)first++;
@@ -865,6 +884,137 @@ function planNotes(a){
   return`<div class="plan">${P?`<b>Deine Wörter für Satz 1:</b> ${P.map(esc).join(' · ')}<br>`:''}${b?`<b>${esc(b.label||'Ideen für Satz 2')}:</b> ${b.words.map(esc).join(' · ')}`:''}
     ${P?'':`<br><button class="secondary small" data-act="pl-back">Wörter aussuchen (Hilfe)</button>`}</div>`;
 }
+/* ---------- Lerncoach (t: 'coach') ----------
+   Ein Lernweg aus kleinen Schritten, so wie ein Lehrer neben dem Kind:
+   (entdecken →) erklären → ausprobieren → bei Fehlern sofort erklären WARUM und gleich eine ähnliche Aufgabe →
+   nach einer richtigen Antwort einmal „Warum?“ nachfragen (verstanden oder geraten?) → weiter, sobald es sitzt.
+   Wer einen Schritt sicher kann, ist schnell durch; wer unsicher ist, bekommt mehr Übung zu genau diesem Schritt.
+   steps: [{title, rule, discover:{text, show:[…], q, right, wrong, why}, explain, map, items:[{q, right, wrong, fix:{falsch:'warum'}} | {q, ans:[…], fix, hint}],
+            why:[{q, right, wrong, why}], need: 2, max, remember, can}], goal, summary, map */
+const PRAISE=['✓ Genau!','✓ Richtig!','✓ Sehr gut!','✓ Stimmt!'];
+const quoteEnd=x=>`„${x}“`+(/[.!?]$/.test(x)?'':'.');
+function coMk(kind,it,idx){
+  const c={kind,idx,tries:0,done:false,sel:null,ok:null,first:null,msg:''};
+  if(!it.ans){const o=[it.right,...it.wrong];c.opts=shuffle(o);c.ans=c.opts.indexOf(it.right)}
+  return c;
+}
+function coStep(a,k){
+  const co=a.st.co,S=a.steps[k];
+  Object.assign(co,{s:k,q:S.items.map((_,i)=>i),asked:0,streak:0,askedWhy:false,readd:{},cur:null});
+  if(S.discover){co.ph='discover';co.cur=coMk('disc',S.discover,-1)}else co.ph='explain';
+}
+function coState(a){
+  const st=a.st;st.co??={res:[],weak:[],n:0,ph:a.goal?'start':null};
+  if(st.co.ph==null)coStep(a,0);
+  return st.co;
+}
+function coNext(a){
+  const co=a.st.co,S=a.steps[co.s],need=S.need||2,max=S.max||Math.min(8,S.items.length+2);
+  if(co.streak>=need){co.ph='stepend';co.stepOk=true;return}
+  if(!co.q.length||co.asked>=max){co.ph='stepend';co.stepOk=false;if(!co.weak.includes(co.s))co.weak.push(co.s);return}
+  const idx=co.q.shift();co.asked++;co.n++;co.cur=coMk('item',S.items[idx],idx);co.ph='item';
+}
+function coRecord(a,c){
+  const co=a.st.co;if(c.kind!=='item')return;
+  const good=c.ok&&c.first;co.res.push(good);
+  if(good)co.streak++;
+  else{co.streak=0;if(!co.readd[c.idx]){co.readd[c.idx]=1;co.q.splice(Math.min(1,co.q.length),0,c.idx)}}   // dieselbe Aufgabe kommt nach einer anderen noch einmal
+}
+function coachGo(a){
+  const co=coState(a),S=a.steps[co.s];cur.d.stepSec=0;
+  if(co.ph==='start')coStep(a,0);
+  else if(co.ph==='discover'&&co.cur?.done)co.ph='explain';
+  else if(co.ph==='explain')coNext(a);
+  else if(co.ph==='item'&&co.cur?.done){
+    if(co.cur.ok&&co.cur.first&&!co.askedWhy&&S.why?.length&&co.streak<(S.need||2)){co.askedWhy=true;co.ph='why';co.n++;co.cur=coMk('why',S.why[Math.floor(Math.random()*S.why.length)],-1)}
+    else coNext(a);
+  }
+  else if(co.ph==='why'&&co.cur?.done)coNext(a);
+  else if(co.ph==='stepend'){
+    if(co.s+1<a.steps.length)coStep(a,co.s+1);
+    else{co.ph='summary';complete(a,!co.weak.length,[])}
+  }
+  save();render();window.scrollTo(0,0);
+}
+function coItem(a){const co=a.st.co,S=a.steps[co.s];return co.cur.kind==='disc'?S.discover:co.cur.kind==='why'?null:S.items[co.cur.idx]}
+function coachChoice(a){
+  const co=coState(a),c=co.cur;if(!c||c.done||c.sel==null)return;
+  const S=a.steps[co.s],it=c.kind==='why'?c.it:coItem(a),ok=c.sel===c.ans;
+  if(!ok&&!c.warned&&quick(a.key+'-co-'+co.n,CONFIG.quickMs)){c.warned=true;c.sel=null;c.msg='⚡ Nicht raten – lies die Frage noch einmal genau'+(it.map||S.map||a.map?' und schau auf die Karte':'')+'. Dann wähle noch einmal.';render();return}
+  c.done=true;c.ok=ok;c.first=ok;cur.d.stepSec=0;
+  const chosen=c.opts[c.sel];
+  if(c.kind==='item')c.msg=ok?`${PRAISE[co.n%4]} ${it.ok||''}`:`Nicht ganz. Richtig ist: ${quoteEnd(it.right)} ${it.fix?.[chosen]||it.why||(S.remember?'Merke: '+S.remember:'')}`;
+  else c.msg=(ok?`${PRAISE[co.n%4]} `:'Nicht ganz. ')+(it.why||'');
+  if(c.kind==='why'&&!ok)co.streak=0;   // richtig geantwortet, aber nicht gewusst warum → noch nicht sicher
+  coRecord(a,c);save();render();
+}
+function coachType(){
+  const a=currentTask();if(!a||a.t!=='coach')return;const co=coState(a),c=co.cur;if(!c||c.done)return;
+  const it=coItem(a),S=a.steps[co.s],raw=String($('#answer')?.value||'').trim();if(!raw)return;
+  const U=cur.unit,cr=canon(raw,U),ok=it.ans.some(x=>canon(x,U)===cr)||(it.accept||[]).some(r=>RX(r).test(cr));cur.d.stepSec=0;
+  if(!ok&&isJunk(raw,it.ans)){c.msg='Versuch es wirklich – schreib, was du glaubst. Unsinn zählt nicht als Versuch.';c.val=raw;render();return}
+  if(!ok){const soft=softReject(c,cr);if(soft){c.msg=soft;c.val=raw;render();return}}
+  if(ok){c.done=true;c.ok=true;c.first=c.tries===0;c.val=raw;c.msg=c.first?`${PRAISE[co.n%4]} ${it.ok||''}`:'✓ Richtig – diesmal mit Hilfe. Gleich kommt noch eine ähnliche Aufgabe.';coRecord(a,c);save();render();return}
+  c.tries++;c.val=raw;
+  // fix: genau diese falsche Antwort → Erklärung · tips: [{re, hint}] → Erklärung, wenn das Muster vorkommt
+  const fix=(it.fix&&Object.entries(it.fix).find(([k])=>canon(k,U)===cr)?.[1])||(it.tips||[]).find(t=>RX(t.re).test(cr))?.hint;
+  if(c.tries===1){
+    const w=it.ans[0].split(' ');
+    const hint=fix||errorHint(cr,U)||it.hint||(w.length>2?`So beginnt es: „${w.slice(0,1).join(' ')} …“`:`Es beginnt mit „${it.ans[0][0]}“.`);
+    c.msg=`Noch nicht ganz. ${hint} Versuch es noch einmal.`;c.hintAt=Date.now();c.lastHint=hint;save();render();
+    return;
+  }
+  c.done=true;c.ok=false;c.first=false;c.msg=`So heißt es richtig: ${quoteEnd(it.ans[0])} ${fix||(S.remember?'Merke: '+S.remember:'')}`;coRecord(a,c);save();render();
+}
+function renderMap(id,mark){
+  const M=(cur.unit.maps||{})[id];if(!M)return'';
+  const arrow={up:'⬆️',down:'⬇️',left:'⬅️',right:'➡️'}[M.dir||'up'];
+  const cells=M.rows.flatMap(r=>[...r].map(ch=>{
+    if(ch==='#')return'<div class="mr"></div>';
+    if(ch==='*')return`<div class="mr my" aria-label="Du stehst hier">⭐<small>${arrow}</small></div>`;
+    const L=M.legend?.[ch];if(L)return`<div class="mp ${mark===ch?'mk':''}"><span>${L[0]}</span>${esc(L[1])}</div>`;
+    return'<div class="mb"></div>'}));
+  return`<div class="tmap" style="grid-template-columns:repeat(${Math.max(...M.rows.map(r=>r.length))},1fr)">${cells.join('')}</div><p class="note" style="text-align:center;margin-top:0">⭐ = Du stehst hier und schaust in Pfeilrichtung ${arrow}.</p>`;
+}
+const coBubble=t=>`<div class="coach"><span class="cav" aria-hidden="true">🧑‍🏫</span><div>${md(t)}</div></div>`;
+function rCoach(a){
+  const co=coState(a),S=a.steps[co.s],n=a.steps.length;
+  const sk=a.key+'-co-'+co.n;if(!shownAt[sk])shownAt[sk]=Date.now();
+  const dots=a.steps.map((_,i)=>`<span class="sdot ${i<co.s||co.ph==='summary'?'done':i===co.s?'now':''}"></span>`).join('');
+  let h=`<h2>${esc(a.title)}</h2>`;
+  if(co.ph==='start')return h+coBubble(a.goal)+`<p><button data-act="co-go" id="nextbtn">Los geht’s →</button></p>`;
+  if(co.ph==='summary'){
+    return h+`<div class="fb good"><b>✓ Geschafft!</b> Das hast du heute gelernt:</div>${a.summary?`<div class="merke">${md(a.summary)}</div>`:''}
+      <ul class="mres">${a.steps.map((T,k)=>`<li>${co.weak.includes(k)?'↻':'✓'} ${esc(T.title)}${co.weak.includes(k)?' <span class="note">– üben wir noch</span>':''}</li>`).join('')}</ul>`+nextBtn();
+  }
+  h+=`<p class="note">Schritt ${co.s+1} von ${n}: <b>${esc(S.title)}</b> ${dots}</p>`;
+  const mapOf=it=>{if(it&&!it.mark&&!it.map)return'';const id=(it&&typeof it.map==='string'?it.map:null)||S.map||a.map;return id?renderMap(id,it?.mark):''};
+  if(co.ph==='explain')return h+coBubble(S.explain)+(S.showMap===false?'':mapOf(null))+`<p><button data-act="co-go" id="nextbtn">Verstanden – ausprobieren →</button></p>`;
+  if(co.ph==='stepend'){
+    const last=co.s+1>=n;
+    return h+(co.stepOk?fbox(`✓ ${S.can||'Das kannst du jetzt!'}`,true):fbox(`Das war noch schwierig – kein Problem, das üben wir später noch einmal. ${S.remember?'Merke: '+S.remember:''}`,null))+
+      `<p><button data-act="co-go" id="nextbtn">${last?'Zur Zusammenfassung →':'Nächster Schritt →'}</button></p>`;
+  }
+  // Frage (entdecken, Aufgabe, Warum-Frage)
+  const c=co.cur;if(c.kind==='why'&&!c.it)c.it=S.why.find(w=>[w.right,...w.wrong].every(x=>c.opts.includes(x)))||S.why[0];
+  const it=c.kind==='why'?c.it:coItem(a);
+  if(c.kind==='disc')h+=coBubble((it.text||'Schau dir das an:')+(it.show?'\n\n'+it.show.map(x=>'- '+x).join('\n'):''));
+  if(c.kind==='why')h+=`<div class="coach"><span class="cav" aria-hidden="true">🧑‍🏫</span><div><b>Kurze Nachfrage:</b></div></div>`;
+  h+=c.kind!=='why'?mapOf(it)+imgStrip(it):'';
+  h+=`<p class="q">${esc(it.q)}</p>`;
+  if(it.ans){
+    h+=`<input id="answer" class="input" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" value="${esc(c.val||'')}" ${c.done?'readonly':''} placeholder="Deine Antwort …" enterkeyhint="done">`;
+    h+=fbox(c.msg,c.done?c.ok:false);
+    return h+(c.done?`<p><button data-act="co-go" id="nextbtn">${c.ok&&c.first?'Weiter →':'Noch eine Aufgabe dazu →'}</button></p>`:`<p><button data-act="co-type">Prüfen</button></p>`);
+  }
+  const opts=c.opts.map((o,i)=>{let cl='choice';if(c.done){if(i===c.ans)cl+=' right';else if(i===c.sel)cl+=' wrong'}else if(c.sel===i)cl+=' sel';
+    return`<button class="${cl}" data-act="co-sel" data-i="${i}" ${c.done?'disabled':''}>${esc(o)}</button>`}).join('');
+  h+=`<div class="choices">${opts}</div>`;
+  if(!c.done)return h+(c.msg?fbox(c.msg,false):'')+`<button data-act="co-check" ${c.sel==null?'disabled':''}>Antwort bestätigen</button>`;
+  h+=fbox(c.msg,c.kind==='disc'&&!c.ok?null:c.ok);
+  const lab=c.kind==='disc'?'Weiter →':c.kind==='why'?'Weiter →':c.ok?'Weiter →':'Noch eine Aufgabe dazu →';
+  return h+`<p><button data-act="co-go" id="nextbtn">${lab}</button></p>`;
+}
 /* Erklärung in kleinen Schritten: je Schritt ein kurzer Gedanke + eine Verständnisfrage.
    steps: [{text, img/imgs, check: {q, right, wrong:[…], why}, check2: {…}}], summary: 'Merke …'
    Falsche Antwort → Erklärung, danach (falls vorhanden) eine zweite, ähnliche Frage. Zählt nicht zur Wertung. */
@@ -908,6 +1058,7 @@ function taskHTML(a){
     case'intro':html=a.steps?rSteps(a):`<h2>${esc(a.title)}</h2>${md(a.text)}<p><button data-act="next" id="nextbtn">Los geht’s →</button></p>`;break;
     case'mc':html=rMC(a);break;
     case'reading':html=rReading(a);break;
+    case'coach':html=rCoach(a);break;
     case'gap':html=rTyped(a,a.control?'Lernkontrolle':'Schreibe das fehlende Wort',`<p class="q">${gapQ(a)}</p>${a.first&&!a.control?'<p class="note">Lies den ganzen Satz – er verrät dir das Wort. Der erste Buchstabe ist vorgegeben.</p>':''}${a.hintImg&&!a.img&&!a.imgs&&(a.st.level||0)>=1?imgStrip({img:a.hintImg}):''}`);break;
     case'sent':html=rTyped(a,a.control?'Lernkontrolle':(a.head||'Schreibe auf Englisch'),`<p class="q">${esc(a.q)}</p>${a.from?`<div class="srcsent">${esc(a.from)}</div>`:''}${a.keys?`<div class="keys">${a.keys.map(k=>`<span>${esc(k)}</span>`).join('')}</div>`:''}${a.show&&!a.st.done?`<div class="frame">${esc(a.show)}</div>`:''}`);break;
     case'pic':html=rTyped(a,'Bildaufgabe',scene(a.scene)+`<p class="q">${esc(a.q)}</p>`);break;
@@ -1648,13 +1799,13 @@ function validateVocab(U){
 /* ---------- Lehrerseite ---------- */
 /* Qualitäts-Check einer HÜ: Aufgaben, Typen, Schwierigkeit, grobe Dauer (kalibriert an Unit 3: HÜ 1 ≈ 16–17 Min. bei wenigen Fehlern) */
 const SEC_EST={mc:25,odd:20,letters:30,match:60,sort:60,gap:30,order:30,dialog:50,find:40,listen:40,sent:55,pic:65,cloze:55,transform:65,correct:65,open:110,reading:170};
-const TYPE_NAME={mc:'Auswahl',odd:'Was passt nicht',letters:'Buchstabensalat',match:'Zuordnen',sort:'Sortieren',gap:'Lücke',order:'Satz bauen',dialog:'Dialog ordnen',find:'Fehler finden',listen:'Hören',sent:'Satz schreiben',pic:'Bild',cloze:'Lückentext',transform:'Umformen',correct:'Verbessern',open:'Freies Schreiben',reading:'Lesen'};
+const TYPE_NAME={coach:'Lerncoach',mc:'Auswahl',odd:'Was passt nicht',letters:'Buchstabensalat',match:'Zuordnen',sort:'Sortieren',gap:'Lücke',order:'Satz bauen',dialog:'Dialog ordnen',find:'Fehler finden',listen:'Hören',sent:'Satz schreiben',pic:'Bild',cloze:'Lückentext',transform:'Umformen',correct:'Verbessern',open:'Freies Schreiben',reading:'Lesen'};
 function hwProfile(U,hi){
   const hw=U.homeworks[hi],T=hw.tasks.filter(x=>x.t!=='intro');
   const types={};T.forEach(x=>types[x.t]=(types[x.t]||0)+1);
   const lv=[0,0,0,0];T.forEach(x=>lv[lvlOf(x)]++);
   const steps=hw.tasks.reduce((n,x)=>n+(x.steps?.length||0),0);
-  const c=hw.control||{};let sec=steps*25+T.filter(x=>x.plan).length*40+T.reduce((a,x)=>a+(x.stair?40:SEC_EST[x.t]||40)+(x.t==='cloze'&&/\[\[/.test(x.text||'')?25:0),0)+((c.words??4)+Math.min(c.nSentences??1,(c.sentences||[]).length))*20+30;
+  const c=hw.control||{};let sec=steps*25+T.filter(x=>x.plan).length*40+T.reduce((a,x)=>a+(x.t==='coach'?(x.steps||[]).length*80+20:x.stair?40:SEC_EST[x.t]||40)+(x.t==='cloze'&&/\[\[/.test(x.text||'')?25:0),0)+((c.words??4)+Math.min(c.nSentences??1,(c.sentences||[]).length))*20+30;
   let run=1,maxRun=1;for(let i=1;i<T.length;i++){run=T[i].t===T[i-1].t?run+1:1;maxRun=Math.max(maxRun,run)}
   const warn=[];const min=Math.round(sec/60);
   if(T.length>18)warn.push(`${T.length} Aufgaben – empfohlen sind 16–18`);
@@ -1980,6 +2131,10 @@ document.addEventListener('click',e=>{
       const mk=document.getElementById('refmark');if(mk&&!x.ok)mk.scrollIntoView({behavior:'smooth',block:'center'});else focusAnswer();return}
     case'rd-next':if(st.qi<a.qs.length-1){st.qi++;save();render();window.scrollTo({top:document.querySelector('hr')?.offsetTop||0,behavior:'smooth'})}else advance();return;
     case'typed-check':checkTyped();return;
+    case'co-go':coachGo(a);return;
+    case'co-sel':{const c=st.co?.cur;if(c&&!c.done){c.sel=i;saveSoon();render()}return}
+    case'co-check':coachChoice(a);return;
+    case'co-type':coachType();return;
     case'ord-add':if(!st.done&&!st.picked.includes(i)){st.picked.push(i);saveSoon();render()}return;
     case'ord-rem':if(!st.done){st.picked.splice(j,1);saveSoon();render()}return;
     case'ord-check':{if(st.done||st.picked.length!==a.tiles.length)return;const qk=quick(a.key+'-0',a.t==='dialog'?5000:2500);
@@ -2023,7 +2178,7 @@ document.addEventListener('input',e=>{
   saveSoon();
 });
 document.addEventListener('change',e=>{const t=e.target;if(t.classList?.contains('clz')&&cur&&(view==='task'||view==='practice')){const st=currentTask().st;if(!st.done){st.vals[+t.dataset.i]=t.value;saveSoon()}}});
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='answer'&&e.target.tagName==='INPUT'){e.preventDefault();view==='vocab'?vCheckWrite():checkTyped()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='answer'&&e.target.tagName==='INPUT'){e.preventDefault();view==='vocab'?vCheckWrite():currentTask()?.t==='coach'?coachType():checkTyped()}});
 ['paste','drop'].forEach(ev=>document.addEventListener(ev,e=>{
   if(e.target.id==='answer'||e.target.classList?.contains('clz')){e.preventDefault();const m=$('#msg');if(m){m.textContent='Einfügen ist hier nicht möglich – bitte selbst tippen.';m.className='fb bad'}}
 }));
