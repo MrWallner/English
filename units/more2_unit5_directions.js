@@ -171,12 +171,58 @@ She took him to the police station. An hour later, father and son met again. “
         {de: 'Geh geradeaus bis zum Bahnhof.', ans: ['Go straight on as far as the railway station.', 'Go straight on to the railway station.']}
       ]},
       tasks: [
-        {t: 'intro', title: 'Wo ist …? – Wegbeschreibungen', text: 'Heute lernst du die **Gebäude in einer Stadt** und wie du jemandem **den Weg beschreibst** – zum Beispiel einem Touristen, der den Bahnhof sucht.\n\n- Zuerst die Gebäude.\n- Dann bringt dir der **Lerncoach** 🧑‍🏫 Schritt für Schritt bei, wie man einen Weg beschreibt. Wenn etwas schwierig ist, erklärt er es dir und ihr übt es gleich noch einmal.\n- Bei Auswahlaufgaben hast du **einen** Versuch – lies genau.'},
-        {t: 'match', words: ['bank', 'church', 'supermarket', 'cinema', 'hospital', 'post-office']},
-        {t: 'mc', img: 'units/bilder/u5-police-station.jpg', q: 'Welches Gebäude ist das?', right: 'police station', wrong: ['post office', 'railway station', 'hospital'], why: 'police station = Polizeistation.', w: ['police-station']},
-        {t: 'match', words: ['police-station', 'railway-station', 'tourist-office', 'music-shop', 'restaurant', 'chemist']},
-        {t: 'letters', word: 'hospital', de: 'Krankenhaus', w: ['hospital']},
-        {t: 'gap', q: 'I’ve got a headache. I need some tablets from the ___.', first: true, ans: ['chemist’s'], w: ['chemist']},
+        {t: 'intro', title: 'Wo ist …? – Wegbeschreibungen', text: 'Heute lernst du die **Gebäude in einer Stadt** und wie du jemandem **den Weg beschreibst** – zum Beispiel einem Touristen, der den Bahnhof sucht.\n\n- Der **Lerncoach** 🧑‍🏫 zeigt dir zuerst die Gebäude und dann Schritt für Schritt, wie man einen Weg beschreibt. Wenn etwas schwierig ist, erklärt er es dir und ihr übt es gleich noch einmal.\n- Danach übst du alles mit anderen Aufgaben.\n- Weißt du bei einer Schreibaufgabe etwas nicht, tippe auf **„Ich weiß es nicht“** – dann bekommst du eine Hilfe.'},
+        {t: 'coach', title: 'Gebäude in der Stadt',
+         w: ['bank', 'church', 'police-station', 'supermarket', 'chemist', 'cinema', 'post-office', 'restaurant', 'tourist-office', 'music-shop', 'railway-station', 'hospital'],
+         goal: 'Hi! 👋 Bevor wir Wege beschreiben, lernst du die **Gebäude** kennen, die es in jeder Stadt gibt.\n\nZuerst zeige ich dir sechs Gebäude, dann übst du sie gleich. Danach kommen die nächsten sechs. Wenn du ein Wort nicht weißt, tippe einfach auf **„Ich weiß es nicht“** – dann helfe ich dir.',
+         summary: '- 🏦 **bank** = Bank · ⛪ **church** = Kirche · 👮 **police station** = Polizeistation\n- 🛒 **supermarket** = Supermarkt · 💊 **chemist’s** = Apotheke · 🎬 **cinema** = Kino\n- 📮 **post office** = Post · 🍽️ **restaurant** = Restaurant · ℹ️ **tourist office** = Touristeninformation\n- 🎸 **music shop** = Musikgeschäft · 🚉 **railway station** = Bahnhof · 🏥 **hospital** = Krankenhaus',
+         steps: [
+          {title: 'Sechs Gebäude', need: 5,
+           explain: 'Schau dir die Gebäude an und lies die Wörter leise mit:\n\n- 🏦 **bank** = Bank\n- ⛪ **church** = Kirche\n- 👮 **police station** = Polizeistation\n- 🛒 **supermarket** = Supermarkt\n- 💊 **chemist’s** = Apotheke\n- 🎬 **cinema** = Kino\n\nBank und supermarket klingen fast wie auf Deutsch. Gut merken musst du dir **chemist’s** (Apotheke) und **cinema** (Kino).',
+           items: [
+             {img: 'units/bilder/u5-bank.jpg', q: '🏦 Welches Gebäude ist das?', right: 'bank', wrong: ['church', 'cinema'],
+              fix: {'church': 'church ist die Kirche ⛪. Hier siehst du das Euro-Zeichen – das ist die Bank.', 'cinema': 'cinema ist das Kino 🎬. Hier siehst du das Euro-Zeichen – das ist die Bank.'}},
+             {img: 'units/bilder/u5-chemist.jpg', q: '💊 Hier kaufst du Medikamente. Welches Gebäude ist das?', right: 'chemist’s', wrong: ['cinema', 'supermarket'],
+              fix: {'cinema': 'cinema ist das Kino 🎬. Medikamente kaufst du in der Apotheke: chemist’s.', 'supermarket': 'Im Supermarkt kaufst du Essen. Medikamente gibt es in der Apotheke: chemist’s.'}},
+             {img: 'units/bilder/u5-cinema.jpg', q: '🎬 Hier siehst du einen Film. Welches Gebäude ist das?', right: 'cinema', wrong: ['church', 'police station'],
+              fix: {'church': 'church ist die Kirche ⛪. Einen Film siehst du im Kino: cinema.', 'police station': 'Das ist die Polizeistation 👮. Einen Film siehst du im Kino: cinema.'}},
+             {img: 'units/bilder/u5-police-station.jpg', q: '👮 Welches Gebäude ist das?', right: 'police station', wrong: ['supermarket', 'bank'],
+              fix: {'supermarket': 'Der Supermarkt ist das Geschäft für Essen 🛒. Hier siehst du ein Polizeiauto – das ist die police station.', 'bank': 'Die Bank hat ein Euro-Zeichen 🏦. Hier siehst du ein Polizeiauto – das ist die police station.'}},
+             {q: 'Du brauchst Milch, Brot und Äpfel. Wohin gehst du?', right: 'to the supermarket', wrong: ['to the chemist’s', 'to the church'],
+              fix: {'to the chemist’s': 'In der Apotheke (chemist’s) gibt es Medikamente. Essen kaufst du im Supermarkt.', 'to the church': 'In der Kirche gibt es nichts zu kaufen. Essen kaufst du im Supermarkt.'}},
+             {img: 'units/bilder/u5-church.jpg', q: '⛪ Welches Gebäude ist das?', right: 'church', wrong: ['bank', 'cinema'],
+              fix: {'bank': 'Die Bank hat ein Euro-Zeichen 🏦. Hier siehst du einen Turm mit Glocke und Kreuz – das ist die Kirche: church.', 'cinema': 'Das Kino hat Filmrollen und Popcorn 🎬. Hier siehst du einen Turm mit Glocke – das ist die Kirche: church.'}},
+             {q: 'Schreib auf Englisch: Kino 🎬', ans: ['cinema'], fix: {'kino': 'Das ist Deutsch. Auf Englisch beginnt es mit c.', 'cinama': 'Fast! Achte auf die Schreibweise: c-i-n-e-m-a.', 'sinema': 'Fast! Es beginnt mit c: c-i-n-e-m-a.'}, hint: 'Es beginnt mit c und hat 6 Buchstaben.'},
+             {q: 'Schreib auf Englisch: Apotheke 💊', ans: ['chemist’s'], fix: {'pharmacy': 'Stimmt auch (so sagt man in Amerika)! Wir üben das britische Wort: che…', 'apotheke': 'Das ist Deutsch. Auf Englisch beginnt es mit che…'}, hint: 'Es beginnt mit che… und endet mit ’s.'}
+           ],
+           why: [{q: 'Warum schreibt man „the chemist’s“ mit ’s am Ende?', right: 'Es ist kurz für „das Geschäft des Apothekers“.', wrong: ['Weil es mehrere Apotheken gibt.', 'Weil alle Gebäude auf Englisch ’s haben.'],
+                  why: 'chemist = Apotheker. the chemist’s (shop) = das Geschäft des Apothekers – also die Apotheke.'}],
+           remember: 'bank · church = Kirche · police station · supermarket · chemist’s = Apotheke · cinema = Kino',
+           can: 'Du kennst die ersten sechs Gebäude.'},
+
+          {title: 'Noch sechs Gebäude', need: 5,
+           explain: 'Hier sind die nächsten sechs Gebäude:\n\n- 📮 **post office** = Post\n- 🍽️ **restaurant** = Restaurant\n- ℹ️ **tourist office** = Touristeninformation\n- 🎸 **music shop** = Musikgeschäft\n- 🚉 **railway station** = Bahnhof\n- 🏥 **hospital** = Krankenhaus\n\nMerktrick: **railway** = Eisenbahn, **station** = Station → railway station = Bahnhof. **office** = Büro, Amt → post office = Postamt.',
+           items: [
+             {img: 'units/bilder/u5-railway-station.jpg', q: '🚉 Hier fahren die Züge ab. Welches Gebäude ist das?', right: 'railway station', wrong: ['police station', 'post office'],
+              fix: {'police station': 'police station ist die Polizeistation 👮. Die Züge fahren am Bahnhof ab: railway station.', 'post office': 'post office ist die Post 📮. Die Züge fahren am Bahnhof ab: railway station.'}},
+             {img: 'units/bilder/u5-hospital.jpg', q: '🚑 Du hast dir das Bein gebrochen. Wohin bringt dich der Krankenwagen?', right: 'to the hospital', wrong: ['to the railway station', 'to the restaurant'],
+              fix: {'to the railway station': 'Am Bahnhof fahren Züge. Kranke kommen ins Krankenhaus: hospital.', 'to the restaurant': 'Im Restaurant isst man. Kranke kommen ins Krankenhaus: hospital.'}},
+             {img: 'units/bilder/u5-post-office.jpg', q: '📮 Hier schickst du ein Paket. Welches Gebäude ist das?', right: 'post office', wrong: ['tourist office', 'music shop'],
+              fix: {'tourist office': 'In der Touristeninformation ℹ️ bekommst du Tipps und Stadtpläne. Ein Paket schickst du bei der Post: post office.', 'music shop': 'Im Musikgeschäft 🎸 kaufst du Instrumente. Ein Paket schickst du bei der Post: post office.'}},
+             {img: 'units/bilder/u5-tourist-office.jpg', q: 'ℹ️ Hier bekommst du als Tourist einen Stadtplan und Tipps. Welches Gebäude ist das?', right: 'tourist office', wrong: ['post office', 'hospital'],
+              fix: {'post office': 'Bei der Post 📮 schickst du Briefe. Stadtpläne und Tipps gibt es in der Touristeninformation: tourist office.', 'hospital': 'Ins Krankenhaus 🏥 geht man, wenn man krank ist. Tipps gibt es in der Touristeninformation: tourist office.'}},
+             {img: 'units/bilder/u5-music-shop.jpg', q: '🎸 Hier kaufst du eine Gitarre. Welches Geschäft ist das?', right: 'music shop', wrong: ['restaurant', 'supermarket'],
+              fix: {'restaurant': 'Im Restaurant isst man 🍽️. Gitarren gibt es im Musikgeschäft: music shop.', 'supermarket': 'Im Supermarkt kaufst du Essen 🛒. Gitarren gibt es im Musikgeschäft: music shop.'}},
+             {img: 'units/bilder/u5-restaurant.jpg', q: '🍽️ Hier isst du Pizza oder Schnitzel. Was ist das?', right: 'restaurant', wrong: ['hospital', 'tourist office'],
+              fix: {'hospital': 'Das Krankenhaus 🏥 ist für Kranke. Pizza isst du im Restaurant.', 'tourist office': 'In der Touristeninformation ℹ️ bekommst du Tipps. Pizza isst du im Restaurant.'}},
+             {q: 'Schreib auf Englisch: Bahnhof 🚉', ans: ['railway station'], fix: {'station': 'Fast! Vorne fehlt noch ein Wort: rail… station.', 'bahnhof': 'Das ist Deutsch. Auf Englisch: rail… station.', 'railway': 'Fast! Es fehlt noch das zweite Wort: railway station.', 'railwaystation': 'Fast! Es sind zwei Wörter: railway station.'}, hint: 'Eisenbahn = railway, dazu station.'},
+             {q: 'Schreib auf Englisch: Krankenhaus 🏥', ans: ['hospital'], fix: {'krankenhaus': 'Das ist Deutsch. Auf Englisch beginnt es mit h.', 'hospitel': 'Fast! Achte auf die Schreibweise: h-o-s-p-i-t-a-l.', 'hospitl': 'Fast! Achte auf die Schreibweise: h-o-s-p-i-t-a-l.'}, hint: 'Es beginnt mit h und hat 8 Buchstaben.'}
+           ],
+           why: [{q: 'Was heißt „office“ in „post office“ und „tourist office“?', right: 'Büro, Amt', wrong: ['Geschäft', 'Haus'],
+                  why: 'office = Büro, Amt. post office = Postamt (Post), tourist office = Büro für Touristen (Touristeninformation).'}],
+           remember: 'post office = Post · restaurant · tourist office = Touristeninformation · music shop · railway station = Bahnhof · hospital = Krankenhaus',
+           can: 'Du kennst jetzt alle zwölf Gebäude.'}
+         ]},
 
         {t: 'coach', title: 'Den Weg beschreiben', map: 'town',
          goal: 'Hi! 👋 Stell dir vor, ein Tourist steht neben dir beim ⭐ und fragt: *„Excuse me, how do I get to the railway station?“*\n\nHeute lernst du, was du ihm antworten kannst. Wir gehen in **drei kleinen Schritten** vor. Wenn etwas schwierig ist, erkläre ich es dir und wir üben es gleich noch einmal.',
@@ -252,6 +298,8 @@ She took him to the police station. An hour later, father and son met again. “
            can: 'Du kannst sagen, woran man vorbeigeht und wie weit man geht.'}
          ]},
 
+        {t: 'match', words: ['chemist', 'cinema', 'railway-station', 'tourist-office', 'church', 'hospital']},
+        {t: 'gap', q: 'I’ve got a headache. I need some tablets from the ___.', first: true, ans: ['chemist’s'], w: ['chemist']},
         {t: 'cloze', rule: 'directions: go past / cross the street / as far as', title: 'Lückentext: Der Weg zur Kirche',
          text: 'Tourist: Excuse me, where’s the church?\nYou: Go straight [on|over|in] as far as the bank.\nYou: Then take the [second|two|twice] right.\nYou: Go [past|passed|pass] the fountain.\nYou: The church is [on|at|in] the left.',
          why: 'go straight on · the second right · go past (vorbei) · on the left.'},
@@ -276,8 +324,73 @@ She took him to the police station. An hour later, father and son met again. “
         {de: 'Der Park ist hinter dem Krankenhaus.', ans: ['The park is behind the hospital.']}
       ]},
       tasks: [
-        {t: 'intro', title: 'Wo ist es?', text: 'Letztes Mal hast du gelernt, wie man **geht**: *Go straight on. Take the second left …*\n\nHeute lernst du zu sagen, **wo** etwas ist: neben, gegenüber, vor, hinter, an der Ecke. Und du lernst, wie man **höflich** nach dem Weg fragt.\n\nDer Lerncoach 🧑‍🏫 hilft dir wieder Schritt für Schritt.'},
-        {t: 'match', words: ['bus-stop', 'traffic-lights', 'fountain', 'market-square', 'map', 'cross']},
+        {t: 'intro', title: 'Wo ist es?', text: 'Letztes Mal hast du gelernt, wie man **geht**: *Go straight on. Take the second left …*\n\nHeute lernst du zuerst ein paar **neue Wörter** (z. B. bus stop, traffic lights) und wie man **höflich** nach dem Weg fragt. Dann lernst du zu sagen, **wo** etwas ist: neben, gegenüber, vor, hinter, an der Ecke.\n\nDer Lerncoach 🧑‍🏫 hilft dir wieder Schritt für Schritt. Danach übst du alles.'},
+        {t: 'coach', title: 'Neue Wörter: Stadt, höflich fragen, Bewertungen',
+         w: ['bus-stop', 'traffic-lights', 'fountain', 'market-square', 'map', 'bother', 'interrupt', 'politely', 'opening', 'guest', 'offer', 'the-worst', 'review', 'positive', 'comment', 'feedback'],
+         goal: 'Hi! 👋 Heute lernst du zuerst ein paar **neue Wörter**: Dinge in der Stadt, wie man **höflich** nach dem Weg fragt und Wörter für **Bewertungen im Internet**.\n\nDanach zeige ich dir, wie du sagst, **wo** etwas ist. Weißt du ein Wort nicht, tippe auf **„Ich weiß es nicht“**.',
+         summary: '- 🚏 **bus stop** = Bushaltestelle · 🚦 **traffic lights** = Ampel · ⛲ **fountain** = Brunnen · **market square** = Marktplatz · 🗺️ **map** = Stadtplan\n- **Sorry to bother you.** = Entschuldigung, dass ich störe. · **interrupt** = unterbrechen · **politely** = höflich\n- **review** = Bewertung · **comment** = Kommentar · **feedback** = Rückmeldung · **positive** = positiv · **the worst** = der/die/das Schlechteste · **opening** = Eröffnung · **guest** = Gast · **offer** = anbieten',
+         steps: [
+          {title: 'In der Stadt', need: 4,
+           explain: 'Diese Dinge siehst du in jeder Stadt:\n\n- 🚏 **bus stop** = Bushaltestelle\n- 🚦 **traffic lights** = Ampel (meist Mehrzahl: the traffic lights)\n- ⛲ **fountain** = Brunnen\n- 🏘️ **market square** = Marktplatz\n- 🗺️ **map** = Stadtplan, Landkarte',
+           items: [
+             {img: 'units/bilder/u5-bus-stop.jpg', q: '🚏 Hier wartest du auf den Bus. Was ist das?', right: 'bus stop', wrong: ['traffic lights', 'fountain'],
+              fix: {'traffic lights': 'traffic lights ist die Ampel 🚦. Auf den Bus wartest du an der Bushaltestelle: bus stop.', 'fountain': 'fountain ist der Brunnen ⛲. Auf den Bus wartest du an der Bushaltestelle: bus stop.'}},
+             {img: 'units/bilder/u5-traffic-lights.jpg', q: '🚦 Rot heißt Stopp, grün heißt gehen. Was ist das?', right: 'traffic lights', wrong: ['bus stop', 'map'],
+              fix: {'bus stop': 'bus stop ist die Bushaltestelle 🚏. Rot und grün leuchtet die Ampel: traffic lights.', 'map': 'map ist der Stadtplan 🗺️. Rot und grün leuchtet die Ampel: traffic lights.'}},
+             {img: 'units/bilder/u5-fountain.jpg', q: '⛲ Hier spritzt Wasser in die Luft. Was ist das?', right: 'fountain', wrong: ['market square', 'traffic lights'],
+              fix: {'market square': 'market square ist der ganze Marktplatz. Das Wasser spritzt aus dem Brunnen: fountain.', 'traffic lights': 'traffic lights ist die Ampel 🚦. Das Wasser spritzt aus dem Brunnen: fountain.'}},
+             {img: 'units/bilder/u5-market-square.jpg', q: '🏘️ Ein großer Platz in der Stadt, wo man am Samstag Obst und Blumen kauft. Was ist das?', right: 'market square', wrong: ['bus stop', 'fountain'],
+              fix: {'bus stop': 'An der Bushaltestelle wartet man auf den Bus. Der große Platz mit dem Markt ist der market square.', 'fountain': 'Der Brunnen steht oft auf dem Platz – aber der ganze Platz heißt market square.'}},
+             {q: 'Du bist neu in der Stadt und kennst den Weg nicht. Was hilft dir?', right: 'a map', wrong: ['a fountain', 'a bus stop'],
+              fix: {'a fountain': 'Ein Brunnen zeigt dir nicht den Weg. Ein Stadtplan (map) schon.', 'a bus stop': 'An der Bushaltestelle wartest du auf den Bus – den Weg zeigt dir ein Stadtplan (map).'}},
+             {q: 'Schreib auf Englisch: Bushaltestelle 🚏', ans: ['bus stop'], fix: {'busstop': 'Fast! Es sind zwei Wörter: bus stop.', 'bus station': 'Ein bus station ist ein großer Busbahnhof. Die Haltestelle heißt bus stop.'}, hint: 'Bus = bus, Haltestelle = stop.'},
+             {q: 'Schreib auf Englisch: Ampel 🚦', ans: ['traffic lights', 'traffic light'], fix: {'trafic lights': 'Fast! traffic schreibt man mit zwei f.', 'lights': 'Fast! Vorne fehlt noch ein Wort: tr… lights.'}, hint: 'Verkehr = traffic, Lichter = lights.'}
+           ],
+           why: [{q: 'Warum sagt man meist „the traffic lights“ (Mehrzahl)?', right: 'Weil eine Ampel mehrere Lichter hat: rot, gelb und grün.', wrong: ['Weil es in jeder Stadt viele Ampeln gibt.', 'Weil traffic immer in der Mehrzahl steht.'],
+                  why: 'light = Licht. Eine Ampel hat mehrere Lichter – darum the traffic lights.'}],
+           remember: 'bus stop = Bushaltestelle · traffic lights = Ampel · fountain = Brunnen · market square = Marktplatz · map = Stadtplan',
+           can: 'Du kennst wichtige Dinge in der Stadt.'},
+
+          {title: 'Höflich fragen', need: 3,
+           explain: 'Wenn du einen fremden Menschen ansprichst, fragst du **höflich** (= **politely**):\n\n- **Excuse me, sorry to bother you.** = Entschuldigung, tut mir leid, dass ich störe. (**bother** = stören)\n- **Sorry to interrupt.** = Entschuldigung, dass ich unterbreche. (**interrupt** = unterbrechen – wenn jemand gerade spricht)\n- **Can you help me, please?** = Können Sie mir bitte helfen?',
+           items: [
+             {q: 'Was bedeutet „politely“?', right: 'höflich', wrong: ['schnell', 'laut'],
+              fix: {'schnell': 'schnell heißt fast. politely heißt höflich – mit please und thank you.', 'laut': 'laut heißt loud. politely heißt höflich – mit please und thank you.'}},
+             {q: 'Eine Frau sitzt auf einer Bank und liest. Du willst sie nach dem Weg fragen. Was sagst du zuerst?', right: 'Excuse me, sorry to bother you.', wrong: ['Hey! Where is the bank?', 'Sorry to interrupt.'],
+              fix: {'Hey! Where is the bank?': 'Das ist unhöflich. Beginne mit Excuse me, sorry to bother you.', 'Sorry to interrupt.': 'interrupt = unterbrechen – das passt, wenn jemand gerade spricht. Die Frau liest nur → sorry to bother you.'}},
+             {q: 'Zwei Lehrerinnen unterhalten sich. Du musst eine etwas fragen. Was passt am besten?', right: 'Sorry to interrupt, but can you help me?', wrong: ['Stop talking and help me!', 'Interrupt me, please.'],
+              fix: {'Stop talking and help me!': 'Das ist sehr unhöflich. Wenn jemand spricht, sagst du: Sorry to interrupt, …', 'Interrupt me, please.': 'Das heißt „Unterbrich mich bitte“ – genau umgekehrt. Du sagst: Sorry to interrupt, …'}},
+             {q: 'Schreib auf Englisch: Entschuldigung, dass ich störe.', ans: ['Sorry to bother you.', 'Excuse me, sorry to bother you.'],
+              fix: {'sorry to disturb you': 'Stimmt auch! Wir üben aber das Wort aus der Unit: bother.', 'sorry for bother you': 'Fast! Nach sorry steht to: sorry to bother you.', 'sorry to bother': 'Fast! Am Ende fehlt noch you.'}, hint: 'stören = bother. So beginnt es: Sorry to …'},
+             {q: 'Please don’t ___ me when I’m talking!', right: 'interrupt', wrong: ['offer', 'cross'],
+              fix: {'offer': 'offer heißt anbieten. Wenn jemand spricht und man dazwischenredet, ist das interrupt (unterbrechen).', 'cross': 'cross heißt überqueren. Dazwischenreden heißt interrupt (unterbrechen).'}}
+           ],
+           why: [{q: 'Wann sagst du „Sorry to interrupt“ und wann „Sorry to bother you“?', right: 'interrupt, wenn jemand gerade spricht – bother, wenn ich jemanden bei etwas anderem störe.', wrong: ['Beides ist immer gleich.', 'interrupt nur bei Lehrern, bother nur bei Kindern.'],
+                  why: 'interrupt = unterbrechen (jemand spricht gerade). bother = stören (jemand liest, arbeitet, telefoniert …).'}],
+           remember: 'Sorry to bother you = Entschuldigung, dass ich störe · interrupt = unterbrechen · politely = höflich',
+           can: 'Du kannst höflich jemanden ansprechen.'},
+
+          {title: 'Bewertungen im Internet', need: 4,
+           explain: 'Im Internet schreiben Leute über Restaurants und Geschäfte. Dafür brauchst du diese Wörter:\n\n- **review** = Bewertung (oft mit Sternen ⭐) · **comment** = Kommentar · **feedback** = Rückmeldung\n- **positive** = positiv · **the worst** = der/die/das Schlechteste\n- **opening** = Eröffnung · **guest** = Gast · **offer** = anbieten',
+           items: [
+             {img: 'units/bilder/u5-opening.jpg', q: 'Ein neues Geschäft macht zum ersten Mal auf. Das ist die …', right: 'opening', wrong: ['review', 'feedback'],
+              fix: {'review': 'review ist eine Bewertung. Das erste Aufmachen ist die Eröffnung: opening.', 'feedback': 'feedback ist eine Rückmeldung. Das erste Aufmachen ist die Eröffnung: opening.'}},
+             {q: 'Was bedeutet „guest“?', right: 'Gast', wrong: ['Kellner', 'Geschenk'],
+              fix: {'Kellner': 'Kellner heißt waiter. guest heißt Gast.', 'Geschenk': 'Geschenk heißt present. guest heißt Gast.'}},
+             {q: 'Lisa schreibt unter dein Foto: „Super Bild! 😊“ Das ist ein …', right: 'comment', wrong: ['opening', 'guest'],
+              fix: {'opening': 'opening ist eine Eröffnung. Lisas kurze Meinung unter dem Foto ist ein comment (Kommentar).', 'guest': 'guest ist ein Gast. Lisas kurze Meinung unter dem Foto ist ein comment (Kommentar).'}},
+             {q: 'Das Essen war furchtbar – das schlechteste in der ganzen Stadt. Was schreibst du?', right: 'It was the worst food in town.', wrong: ['It was the positive food in town.', 'It was the opening food in town.'],
+              fix: {'It was the positive food in town.': 'positive heißt positiv – das passt nicht zu furchtbar. Das Schlechteste: the worst.', 'It was the opening food in town.': 'opening heißt Eröffnung. Das Schlechteste: the worst.'}},
+             {q: '„We ___ free ice cream to all children.“ (Wir bieten an …)', right: 'offer', wrong: ['review', 'interrupt'],
+              fix: {'review': 'review heißt Bewertung. Anbieten heißt offer.', 'interrupt': 'interrupt heißt unterbrechen. Anbieten heißt offer.'}},
+             {q: 'Schreib auf Englisch: positiv', ans: ['positive'], fix: {'positiv': 'Fast! Auf Englisch hat es am Ende noch ein e: positive.'}, hint: 'Fast wie auf Deutsch – mit e am Ende.'}
+           ],
+           why: [{q: 'Was ist der Unterschied zwischen einer „review“ und einem „comment“?', right: 'Eine review bewertet etwas (oft mit Sternen), ein comment ist eine kurze Meinung unter einem Beitrag.', wrong: ['Es gibt keinen Unterschied.', 'Eine review ist immer positiv, ein comment immer negativ.'],
+                  why: 'review = Bewertung eines Restaurants, Hotels, Films … comment = kurzer Kommentar, z. B. unter einem Foto oder Video.'}],
+           remember: 'review = Bewertung · comment = Kommentar · feedback = Rückmeldung · positive · the worst = das Schlechteste · opening = Eröffnung · guest = Gast · offer = anbieten',
+           can: 'Du verstehst Wörter für Bewertungen im Internet.'}
+         ]},
+
 
         {t: 'coach', title: 'Wo ist es?', map: 'town',
          goal: 'Hi! 👋 Wenn du jemandem den Weg erklärst, sagst du am Ende oft, **wo genau** das Gebäude ist – *neben der Bank, gegenüber vom Kino …*\n\nDas lernen wir heute in **drei Schritten**. Schau dabei immer gut auf die Karte.',
@@ -358,13 +471,9 @@ She took him to the police station. An hour later, father and son met again. “
           'A: Yes, please. How do I get to the market square?',
           'B: Go straight on as far as the traffic lights. Then turn left.',
           'A: Thank you very much!'], w: ['bother', 'market-square', 'traffic-lights']},
-        {t: 'gap', q: 'Please don’t talk when the teacher is talking. It isn’t nice to ___ people.', first: true, ans: ['interrupt'], w: ['interrupt']},
         {t: 'cloze', title: 'Lückentext: Eine Online-Bewertung', text: 'Last Saturday was the [opening|review|guest] of Mario’s new restaurant next to the market square.\nThere were lots of [guests|reviews|openings], and Mario was very friendly.\nThey [offer|bother|interrupt] free ice cream to all children.\nThe pizza was great, but the coffee was [the worst|positive|slow] coffee in town!\nStill, my [review|guest|opening] online was very [positive|slow|worst].\nMario read all the [comments|guests|openings] and thanked us for the [feedback|opening|guest].',
          why: 'Lies jeden Satz bis zum Ende – der Rest des Satzes verrät dir das passende Wort.', w: ['opening', 'guest', 'offer', 'the-worst', 'review', 'positive', 'comment', 'feedback']},
-        {t: 'order', rule: 'directions: in front of / behind', tiles: ['Meet', 'me', 'in front of', 'the cinema']},
         {t: 'find', rule: 'directions: next to / opposite', sentence: 'The music shop is *opposed* the post office.', fix: ['opposite'], why: 'gegenüber heißt opposite.'},
-        {t: 'gap', q: 'Always say “please” and “thank you”, and ask ___.', first: true, ans: ['politely'], w: ['politely']},
-        {t: 'sent', rule: 'directions: next to / opposite', q: 'Übersetze ins Englische: Die Bushaltestelle ist gegenüber der Polizeistation.', ans: ['The bus stop is opposite the police station.'], w: ['bus-stop', 'police-station']},
         {t: 'listen', rule: 'directions: on the corner / round the corner', say: 'The music shop is on the corner.', de: 'Das Musikgeschäft ist an der Ecke.'},
         {t: 'sent', rule: 'directions: on the corner / round the corner', q: 'Übersetze ins Englische: Entschuldigung, wo ist die Apotheke? – Sie ist gleich um die Ecke.',
          model: 'Excuse me, where’s the chemist’s? It’s just round the corner.',
@@ -381,11 +490,54 @@ She took him to the police station. An hour later, father and son met again. “
         {de: 'Geh über die Straße. Die Apotheke ist neben der Bank.', ans: ['Cross the street. The chemist’s is next to the bank.', 'Cross the road. The chemist’s is next to the bank.']}
       ]},
       tasks: [
-        {t: 'intro', title: 'Verloren in London', text: 'Heute liest du einen Zeitungsartikel über einen Großvater aus Graz, der in London verloren gegangen ist. (Die Geschichte ist erfunden.)\n\nDann setzt du mit dem Lerncoach 🧑‍🏫 alles zu einer **ganzen Wegbeschreibung** zusammen.\n\nAm Ende schreibst du deiner Freundin Susan eine **SMS**, wie sie vom Bahnhof zu dir nach Hause kommt.'},
-        {t: 'match', words: ['airport', 'underground', 'pocket', 'change-trains', 'somewhere', 'slow']},
+        {t: 'intro', title: 'Verloren in London', text: 'Heute lernst du zuerst mit dem Lerncoach 🧑‍🏫 ein paar neue Wörter. Dann liest du einen Zeitungsartikel über einen Großvater aus Graz, der in London verloren gegangen ist. (Die Geschichte ist erfunden.)\n\nDanach setzt du mit dem Lerncoach 🧑‍🏫 alles zu einer **ganzen Wegbeschreibung** zusammen.\n\nAm Ende schreibst du deiner Freundin Susan eine **SMS**, wie sie vom Bahnhof zu dir nach Hause kommt.'},
+        {t: 'coach', title: 'Unterwegs: neue Wörter',
+         w: ['airport', 'underground', 'change-trains', 'pocket', 'slow', 'somewhere', 'most-of-the-time', 'simply'],
+         goal: 'Hi! 👋 Gleich liest du eine Geschichte über einen Großvater, der in London verloren geht. Vorher lernst du die **neuen Wörter**, die du dafür brauchst – in zwei kurzen Schritten.\n\nWeißt du ein Wort nicht, tippe auf **„Ich weiß es nicht“**.',
+         summary: '- ✈️ **airport** = Flughafen · 🚇 **underground** = U-Bahn · **change trains** = umsteigen · **pocket** = Tasche (in Jacke oder Hose) · 🐌 **slow** = langsam\n- **somewhere** = irgendwo · **most of the time** = meistens · **simply** = einfach',
+         steps: [
+          {title: 'Mit Flugzeug und Zug', need: 4,
+           explain: 'Diese Wörter brauchst du, wenn du verreist:\n\n- ✈️ **airport** = Flughafen\n- 🚇 **underground** = U-Bahn (in London)\n- 🔁 **change trains** = umsteigen (von einem Zug in einen anderen)\n- 🧥 **pocket** = Tasche in der Jacke oder Hose\n- 🐌 **slow** = langsam',
+           items: [
+             {img: 'units/bilder/u5-airport.jpg', q: '✈️ Hier landen die Flugzeuge. Was ist das?', right: 'airport', wrong: ['underground', 'railway station'],
+              fix: {'underground': 'underground ist die U-Bahn 🚇. Flugzeuge landen am Flughafen: airport.', 'railway station': 'Am Bahnhof fahren Züge. Flugzeuge landen am Flughafen: airport.'}},
+             {img: 'units/bilder/u5-underground.jpg', q: '🚇 Dieser Zug fährt unter der Stadt durch einen Tunnel. Was ist das?', right: 'underground', wrong: ['airport', 'bus stop'],
+              fix: {'airport': 'airport ist der Flughafen ✈️. Der Zug unter der Stadt ist die U-Bahn: underground.', 'bus stop': 'bus stop ist die Bushaltestelle. Der Zug unter der Stadt ist die U-Bahn: underground.'}},
+             {img: 'units/bilder/u5-change-trains.jpg', q: 'Die Frau steigt aus einem Zug aus und in einen anderen ein. Was macht sie?', right: 'She changes trains.', wrong: ['She crosses the street.', 'She goes to the airport.'],
+              fix: {'She crosses the street.': 'cross the street = über die Straße gehen. Von einem Zug in den anderen steigen heißt change trains.', 'She goes to the airport.': 'Sie ist am Bahnsteig, nicht am Flughafen. Von einem Zug in den anderen steigen heißt change trains.'}},
+             {img: 'units/bilder/u5-pocket.jpg', q: 'Wohin steckt er das Handy?', right: 'in his pocket', wrong: ['in his map', 'in the fountain'],
+              fix: {'in his map': 'map ist ein Stadtplan – da kann man nichts hineinstecken. Die Tasche in der Jacke ist die pocket.', 'in the fountain': 'Hoffentlich nicht! fountain ist ein Brunnen. Die Tasche in der Jacke ist die pocket.'}},
+             {img: 'units/bilder/u5-slow.jpg', q: '🐌 Wie bewegt sich eine Schnecke?', right: 'She is slow.', wrong: ['She is fast.', 'She is positive.'],
+              fix: {'She is fast.': 'fast heißt schnell – eine Schnecke ist das Gegenteil: slow.', 'She is positive.': 'positive heißt positiv. Eine Schnecke ist langsam: slow.'}},
+             {q: 'Schreib auf Englisch: Flughafen ✈️', ans: ['airport'], fix: {'airpot': 'Fast! Achte auf die Schreibweise: air-port.', 'flughafen': 'Das ist Deutsch. Auf Englisch: Luft (air) + Hafen (port).'}, hint: 'Luft = air, Hafen = port.'},
+             {q: 'Schreib auf Englisch: Wir müssen umsteigen.', ans: ['We have to change trains.', 'We must change trains.'],
+              fix: {'we have to change the train': 'Fast! Man sagt change trains (Mehrzahl, ohne the) – du wechselst ja zwischen zwei Zügen.', 'we must change the train': 'Fast! Man sagt change trains (Mehrzahl, ohne the).', 'we have to change train': 'Fast! trains in der Mehrzahl: change trains.'}, hint: 'umsteigen = change trains. So beginnt es: We have to …'}
+           ],
+           why: [{q: 'Warum heißt umsteigen „change trains“ – mit trains in der Mehrzahl?', right: 'Weil man von einem Zug in einen anderen wechselt – es sind zwei Züge.', wrong: ['Weil ein Zug viele Wagen hat.', 'Weil man im Englischen immer die Mehrzahl verwendet.'],
+                  why: 'Du steigst aus einem Zug aus und in einen anderen ein – also wechselst du die Züge: change trains.'}],
+           remember: 'airport = Flughafen · underground = U-Bahn · change trains = umsteigen · pocket = Tasche (Kleidung) · slow = langsam',
+           can: 'Du kennst die Wörter zum Verreisen.'},
+
+          {title: 'Kleine Wörter, große Hilfe', need: 3,
+           explain: 'Drei kleine Wörter, die oft vorkommen:\n\n- **somewhere** = irgendwo – *My keys are somewhere in my room.*\n- **most of the time** = meistens – *I walk to school most of the time.*\n- **simply** = einfach – *Simply go straight on.* = Geh einfach geradeaus.',
+           items: [
+             {q: 'I can’t find my phone. It must be ___ in my room.', right: 'somewhere', wrong: ['simply', 'most of the time'],
+              fix: {'simply': 'simply heißt einfach. Gesucht ist irgendwo: somewhere.', 'most of the time': 'most of the time heißt meistens. Gesucht ist irgendwo: somewhere.'}},
+             {q: 'Was bedeutet „most of the time“?', right: 'meistens', wrong: ['manchmal', 'nie'],
+              fix: {'manchmal': 'manchmal heißt sometimes. most of the time heißt meistens.', 'nie': 'nie heißt never. most of the time heißt meistens.'}},
+             {q: 'The way is very easy. ___ go straight on.', right: 'Simply', wrong: ['Somewhere', 'Slow'],
+              fix: {'Somewhere': 'somewhere heißt irgendwo – das passt hier nicht. Geh einfach … = Simply go …', 'Slow': 'slow heißt langsam und passt nicht vor go. Geh einfach … = Simply go …'}},
+             {q: 'Schreib auf Englisch: irgendwo', ans: ['somewhere'], fix: {'some where': 'Fast! Man schreibt es zusammen: somewhere.', 'anywhere': 'anywhere gibt es auch – wir üben hier aber somewhere.'}, hint: 'Es beginnt mit some…'},
+             {q: 'Schreib auf Englisch: meistens', ans: ['most of the time'], fix: {'mostly': 'Stimmt auch! Wir üben aber den Ausdruck aus der Unit: most of the …', 'usually': 'Stimmt auch! Wir üben aber den Ausdruck aus der Unit: most of the …', 'most the time': 'Fast! Es fehlt ein kleines Wort: most of the time.'}, hint: 'Vier Wörter: most … the time.'}
+           ],
+           why: [{q: '„Simply go straight on.“ – Was will die Person mit „simply“ sagen?', right: 'Dass der Weg ganz leicht ist.', wrong: ['Dass man schnell gehen soll.', 'Dass man irgendwo hingehen soll.'],
+                  why: 'simply = einfach. „Simply go straight on“ heißt: Geh einfach geradeaus – es ist ganz leicht.'}],
+           remember: 'somewhere = irgendwo · most of the time = meistens · simply = einfach',
+           can: 'Du kennst die kleinen Wörter für den Text.'}
+         ]},
+
         {t: 'reading', reading: 'lost'},
-        {t: 'cloze', title: 'Lückentext: Mit der U-Bahn durch London', text: 'From the airport, take the [underground|pocket|fountain] into the city.\nThere is no direct train, so you have to [change trains|cross trains|offer trains] at Green Park.\nKeep your ticket in your [pocket|map|airport] – you need it again at the end.\nDon’t worry, the trains aren’t [slow|simply|somewhere]. They come every two minutes [most of the time|the worst|politely].',
-         why: 'Lies jeden Satz bis zum Ende – der Rest des Satzes verrät dir das passende Wort.', w: ['underground', 'change-trains', 'pocket', 'slow', 'most-of-the-time']},
+        {t: 'odd', items: ['airport', 'underground', 'bus stop', 'pocket'], odd: 'pocket', why: 'airport, underground und bus stop haben mit Verkehr zu tun – pocket ist eine Tasche.', w: ['pocket']},
 
         {t: 'coach', title: 'Eine ganze Wegbeschreibung', map: 'town',
          goal: 'Hi! 👋 Jetzt kannst du schon viele Bausteine: *Go straight on. Take the second left. Go past … It’s opposite …*\n\nHeute setzen wir sie zu einer **ganzen Wegbeschreibung** zusammen – so, wie du sie gleich in deiner SMS brauchst. Zwei Schritte, dann bist du fertig.',
@@ -439,7 +591,6 @@ She took him to the police station. An hour later, father and son met again. “
          ]},
 
         {t: 'correct', rule: 'directions: Wegbeschreibung', sentence: 'Turn left at the trafic lights and go passed the church.', n: 2, mark: ['trafic', 'passed'], ans: ['Turn left at the traffic lights and go past the church.'], w: ['traffic-lights']},
-        {t: 'gap', q: 'The way is really easy. ___ go straight on – you can’t miss it!', first: true, ans: ['Simply'], w: ['simply']},
         {t: 'sent', stair: true, lvl: 1, rule: 'directions: Wegbeschreibung', head: 'Schreibtreppe · Stufe 1 von 4', q: 'Schreib die Sätze noch einmal – aber mit second statt first und opposite statt next to.', from: 'Take the first left. My house is next to the bank.', ans: ['Take the second left. My house is opposite the bank.']},
         {t: 'sent', stair: true, lvl: 2, rule: 'directions: Wegbeschreibung', head: 'Schreibtreppe · Stufe 2 von 4', q: 'Schreib einen ganzen Satz mit diesen Wörtern.', keys: ['go past', 'church', 'turn right'], show: '___ ___ the ___ and ___ ___.',
          ans: ['Go past the church and turn right.', 'Go past the church and then turn right.', 'Go past the church, then turn right.']},
@@ -470,6 +621,10 @@ She took him to the police station. An hour later, father and son met again. “
 
   /* ---------- Zusatzaufgaben (Wiederholungen nach Fehlern und Zusatzrunde; minHw = ab welcher HÜ dieser Unit) ---------- */
   extras: [
+    {minHw: 3, t: 'cloze', title: 'Lückentext: Mit der U-Bahn durch London', text: 'From the airport, take the [underground|pocket|fountain] into the city.\nThere is no direct train, so you have to [change trains|cross trains|offer trains] at Green Park.\nKeep your ticket in your [pocket|map|airport] – you need it again at the end.\nDon’t worry, the trains aren’t [slow|simply|somewhere]. They come every two minutes [most of the time|the worst|politely].',
+         why: 'Lies jeden Satz bis zum Ende – der Rest des Satzes verrät dir das passende Wort.', w: ['underground', 'change-trains', 'pocket', 'slow', 'most-of-the-time']},
+    {minHw: 2, t: 'sent', rule: 'directions: next to / opposite', q: 'Übersetze ins Englische: Die Bushaltestelle ist gegenüber der Polizeistation.', ans: ['The bus stop is opposite the police station.'], w: ['bus-stop', 'police-station']},
+    {minHw: 2, t: 'order', rule: 'directions: in front of / behind', tiles: ['Meet', 'me', 'in front of', 'the cinema']},
     // --- Wortschatz Gebäude (ab HÜ 8) ---
     {t: 'mc', q: 'Where can you buy stamps and send a parcel?', right: 'at the post office', wrong: ['at the chemist’s', 'at the music shop', 'at the tourist office'], why: 'post office = Post.', w: ['post-office']},
     {t: 'mc', q: 'Where can you get a free map of the town?', right: 'at the tourist office', wrong: ['at the police station', 'at the bank', 'at the cinema'], why: 'tourist office = Touristeninformation.', w: ['tourist-office']},
@@ -485,13 +640,17 @@ She took him to the police station. An hour later, father and son met again. “
     {t: 'mc', q: 'I don’t know this town. Let’s look at the ___.', right: 'map', wrong: ['pocket', 'fountain', 'airport'], why: 'map = Stadtplan, Karte.', w: ['map']},
     {t: 'gap', minHw: 3, q: 'We flew to London. Our plane landed at the ___ at nine o’clock.', first: true, ans: ['airport'], w: ['airport']},
     {t: 'letters', minHw: 3, word: 'underground', de: 'U-Bahn', w: ['underground']},
-    {t: 'odd', minHw: 3, items: ['airport', 'underground', 'bus stop', 'pocket'], odd: 'pocket', why: 'airport, underground und bus stop haben mit Verkehr zu tun – pocket ist eine Tasche.', w: ['pocket']},
     {t: 'gap', minHw: 2, q: 'Stop! The traffic ___ are red.', first: true, ans: ['lights'], w: ['traffic-lights']},
     {t: 'letters', minHw: 2, word: 'fountain', de: 'Springbrunnen', w: ['fountain']},
     {t: 'gap', minHw: 3, q: 'Where’s my phone? – It’s in your jacket ___.', first: true, ans: ['pocket'], w: ['pocket']},
     {t: 'gap', minHw: 3, q: 'There’s no direct train. You have to ___ trains in Linz.', first: true, ans: ['change'], w: ['change-trains']},
     {t: 'mc', minHw: 2, q: 'Sorry to ___ you, but can you tell me the way to the station?', right: 'bother', wrong: ['offer', 'cross', 'comment'], why: 'Sorry to bother you = Entschuldigung, dass ich störe.', w: ['bother']},
     {t: 'mc', minHw: 2, q: 'Hundreds of people came to the ___ of the new shopping centre.', right: 'opening', wrong: ['feedback', 'pocket', 'review'], why: 'opening = Eröffnung.', w: ['opening']},
+    {t: 'gap', minHw: 2, q: 'Please don’t talk when the teacher is talking. It isn’t nice to ___ people.', first: true, ans: ['interrupt'], w: ['interrupt']},
+    {t: 'gap', minHw: 2, q: 'Always say “please” and “thank you”, and ask ___.', first: true, ans: ['politely'], w: ['politely']},
+    {t: 'gap', minHw: 3, q: 'The way is really easy. ___ go straight on – you can’t miss it!', first: true, ans: ['Simply'], w: ['simply']},
+    {t: 'match', minHw: 2, words: ['bus-stop', 'traffic-lights', 'fountain', 'market-square', 'map', 'cross']},
+    {t: 'match', minHw: 3, words: ['airport', 'underground', 'pocket', 'change-trains', 'somewhere', 'slow']},
     {t: 'mc', minHw: 3, q: 'I can’t find my glasses. They must be ___ in the house.', right: 'somewhere', wrong: ['simply', 'politely', 'most of the time'], why: 'somewhere = irgendwo.', w: ['somewhere']},
 
     // --- Regel: go straight on / turn left / turn right ---
