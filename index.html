@@ -199,7 +199,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.1'
+  version: '10.2'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -428,7 +428,10 @@ function addTask(d,a,pos){
 const currentTask=()=>view==='practice'?cur.d.practice?.cur:cur.d.queue[cur.d.index];
 function newSession(){return{queue:[],index:0,seconds:0,stepSec:0,phase:'core',usedKeys:[],reviews:0,quick:0,junk:0,extraN:0,matchN:0,started:new Date().toISOString()}}
 const usable=t=>t.t!=='listen'||canSpeak();
-function buildHW(d,U,h){U.homeworks[h-1].tasks.forEach((t,i)=>{if(usable(t))addTask(d,{...clone(t),key:`c${h}-${i}`})})}
+function buildHW(d,U,h){U.homeworks[h-1].tasks.forEach((t,i)=>{if(!usable(t))return;
+  if(t.t==='coach'&&(t.steps||[]).length>1){const n=t.steps.length,titles=t.steps.map(S=>S.title);
+    t.steps.forEach((S,k)=>addTask(d,{...clone(t),steps:[clone(S)],cg:`c${h}-${i}`,cs:k,cn:n,titles,goal:k?null:t.goal,summary:k===n-1?t.summary:null,key:`c${h}-${i}-s${k}`}));return}
+  addTask(d,{...clone(t),key:`c${h}-${i}`})})}
 
 let pendingUser=null;
 function readUser(){
@@ -932,6 +935,7 @@ function coachGo(a){
   else if(co.ph==='why'&&co.cur?.done)coNext(a);
   else if(co.ph==='stepend'){
     if(co.s+1<a.steps.length)coStep(a,co.s+1);
+    else if(a.cg&&a.cs<a.cn-1){complete(a,!co.weak.length,[]);return advance()}   // nächster Schritt ist die nächste Aufgabe
     else{co.ph='summary';complete(a,!co.weak.length,[])}
   }
   save();render();window.scrollTo(0,0);
@@ -978,22 +982,27 @@ function renderMap(id,mark){
     return'<div class="mb"></div>'}));
   return`<div class="tmap" style="grid-template-columns:repeat(${Math.max(...M.rows.map(r=>r.length))},1fr)">${cells.join('')}</div><p class="note" style="text-align:center;margin-top:0">⭐ = Du stehst hier und schaust in Pfeilrichtung ${arrow}.</p>`;
 }
+// Für die Zusammenfassung: alle Schritte des Lernwegs (auch die, die als eigene Aufgaben davor kamen)
+function coSummary(a){
+  if(!a.cg)return a.steps.map((T,k)=>[T.title,(a.st.co?.weak||[]).includes(k)]);
+  return(a.titles||[]).map((t,k)=>{const x=(cur.d?.queue||[]).find(y=>y.cg===a.cg&&y.cs===k);return[t,!!x?.st?.co?.weak?.length]});
+}
 const coBubble=t=>`<div class="coach"><span class="cav" aria-hidden="true">🧑‍🏫</span><div>${md(t)}</div></div>`;
 function rCoach(a){
-  const co=coState(a),S=a.steps[co.s],n=a.steps.length;
+  const co=coState(a),S=a.steps[co.s],n=a.cn||a.steps.length,gs=(a.cs||0)+co.s;   // gs = Schritt im ganzen Lernweg
   const sk=a.key+'-co-'+co.n;if(!shownAt[sk])shownAt[sk]=Date.now();
-  const dots=a.steps.map((_,i)=>`<span class="sdot ${i<co.s||co.ph==='summary'?'done':i===co.s?'now':''}"></span>`).join('');
+  const dots=Array.from({length:n},(_,i)=>`<span class="sdot ${i<gs||co.ph==='summary'?'done':i===gs?'now':''}"></span>`).join('');
   let h=`<h2>${esc(a.title)}</h2>`;
   if(co.ph==='start')return h+coBubble(a.goal)+`<p><button data-act="co-go" id="nextbtn">Los geht’s →</button></p>`;
   if(co.ph==='summary'){
     return h+`<div class="fb good"><b>✓ Geschafft!</b> Das hast du heute gelernt:</div>${a.summary?`<div class="merke">${md(a.summary)}</div>`:''}
-      <ul class="mres">${a.steps.map((T,k)=>`<li>${co.weak.includes(k)?'↻':'✓'} ${esc(T.title)}${co.weak.includes(k)?' <span class="note">– üben wir noch</span>':''}</li>`).join('')}</ul>`+nextBtn();
+      <ul class="mres">${coSummary(a).map(([t,w])=>`<li>${w?'↻':'✓'} ${esc(t)}${w?' <span class="note">– üben wir noch</span>':''}</li>`).join('')}</ul>`+nextBtn();
   }
-  h+=`<p class="note">Schritt ${co.s+1} von ${n}: <b>${esc(S.title)}</b> ${dots}</p>`;
+  h+=`<p class="note">Schritt ${gs+1} von ${n}: <b>${esc(S.title)}</b> ${dots}</p>`;
   const mapOf=it=>{if(it&&!it.mark&&!it.map)return'';const id=(it&&typeof it.map==='string'?it.map:null)||S.map||a.map;return id?renderMap(id,it?.mark):''};
   if(co.ph==='explain')return h+coBubble(S.explain)+(S.showMap===false?'':mapOf(null))+`<p><button data-act="co-go" id="nextbtn">Verstanden – ausprobieren →</button></p>`;
   if(co.ph==='stepend'){
-    const last=co.s+1>=n;
+    const last=gs+1>=n;
     return h+(co.stepOk?fbox(`✓ ${S.can||'Das kannst du jetzt!'}`,true):fbox(`Das war noch schwierig – kein Problem, das üben wir später noch einmal. ${S.remember?'Merke: '+S.remember:''}`,null))+
       `<p><button data-act="co-go" id="nextbtn">${last?'Zur Zusammenfassung →':'Nächster Schritt →'}</button></p>`;
   }
