@@ -200,7 +200,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.3'
+  version: '10.4'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -953,12 +953,25 @@ function coachChoice(a){
   if(c.kind==='why'&&!ok)co.streak=0;   // richtig geantwortet, aber nicht gewusst warum → noch nicht sicher
   coRecord(a,c);save();render();
 }
+/* Lerncoach – „Ich weiß es nicht“: 1. Mal eine Hilfe (Hinweis + Anfang der Lösung), 2. Mal die Lösung mit Erklärung. */
+function coachIdk(){
+  const a=currentTask();if(!a||a.t!=='coach')return;const co=coState(a),c=co.cur;if(!c||c.done)return;
+  const it=coItem(a),S=a.steps[co.s];if(!it?.ans)return;
+  if(c.hintAt&&Date.now()-c.hintAt<4000){c.msg='Lies zuerst die Hilfe. '+(c.lastHint||'');render();return}
+  cur.d.stepSec=0;c.tries++;
+  if(c.tries===1){
+    const w=it.ans[0],ws=w.split(' '),start=ws.length>1?ws.slice(0,Math.ceil(ws.length/3)).join(' '):w.slice(0,Math.max(1,Math.min(3,w.length-2)));
+    const hint=`${it.hint||S.remember||''} So beginnt die Lösung: „${start} …“`.trim();
+    c.msg=`Kein Problem! ${hint} Versuch es jetzt.`;c.hintAt=Date.now();c.lastHint=hint;save();render();return;
+  }
+  c.done=true;c.ok=false;c.first=false;c.msg=`Kein Problem – so heißt es richtig: ${quoteEnd(it.ans[0])} ${S.remember?'Merke: '+S.remember:''} Gleich kommt eine ähnliche Aufgabe.`;coRecord(a,c);save();render();
+}
 function coachType(){
   const a=currentTask();if(!a||a.t!=='coach')return;const co=coState(a),c=co.cur;if(!c||c.done)return;
   const it=coItem(a),S=a.steps[co.s],raw=String($('#answer')?.value||'').trim();if(!raw)return;
   const U=cur.unit,cr=canon(raw,U),loose=looseMatch(raw,it.ans,U);
   const ok=it.ans.some(x=>canon(x,U)===cr)||(it.accept||[]).some(r=>RX(r).test(cr))||!!loose;cur.d.stepSec=0;
-  if(!ok&&isJunk(raw,it.ans)){c.msg='Versuch es wirklich – schreib, was du glaubst. Unsinn zählt nicht als Versuch.';c.val=raw;render();return}
+  if(!ok&&isJunk(raw,it.ans)){c.msg='Unsinn zählt nicht als Versuch. Schreib, was du glaubst – oder tippe auf „Ich weiß es nicht“, dann bekommst du eine Hilfe.';c.val=raw;render();return}
   if(!ok){const soft=softReject(c,cr);if(soft){c.msg=soft;c.val=raw;render();return}}
   if(ok){c.done=true;c.ok=true;c.first=c.tries===0;c.val=raw;c.msg=(c.first?`${PRAISE[co.n%4]} ${it.ok||''}`:'✓ Richtig – diesmal mit Hilfe. Gleich kommt noch eine ähnliche Aufgabe.')+(loose?.note?' '+loose.note:'');coRecord(a,c);save();render();return}
   c.tries++;c.val=raw;
@@ -1017,7 +1030,7 @@ function rCoach(a){
   if(it.ans){
     h+=`<input id="answer" class="input" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" value="${esc(c.val||'')}" ${c.done?'readonly':''} placeholder="Deine Antwort …" enterkeyhint="done">`;
     h+=fbox(c.msg,c.done?c.ok:false);
-    return h+(c.done?`<p><button data-act="co-go" id="nextbtn">${c.ok&&c.first?'Weiter →':'Noch eine Aufgabe dazu →'}</button></p>`:`<p><button data-act="co-type">Prüfen</button></p>`);
+    return h+(c.done?`<p><button data-act="co-go" id="nextbtn">${c.ok&&c.first?'Weiter →':'Noch eine Aufgabe dazu →'}</button></p>`:`<p><button data-act="co-type">Prüfen</button> <button class="secondary" data-act="co-idk">Ich weiß es nicht</button></p>`);
   }
   const opts=c.opts.map((o,i)=>{let cl='choice';if(c.done){if(i===c.ans)cl+=' right';else if(i===c.sel)cl+=' wrong'}else if(c.sel===i)cl+=' sel';
     return`<button class="${cl}" data-act="co-sel" data-i="${i}" ${c.done?'disabled':''}>${esc(o)}</button>`}).join('');
@@ -1194,7 +1207,8 @@ function typedBlock(a){
   const sol=st.showSol&&!st.done?`<div class="sol" id="sol">${esc(solutionFor(a))}</div>`:'';
   if(st.tl&&!st.done)return fbox(st.msg,st.msgGood)+rTiles(a);
   const frame=st.frame&&!st.done&&!(a.t==='correct'&&a.mark)?`<div class="frame"><span class="note">Satzgerüst:</span><br>${esc(a.scaffold||ownFrame(a)||frameOf(a.model,a.t==='transform'?1:2))}</div>`:'';
-  return fbox(st.msg,st.msgGood)+sol+frame+typedField(a)+(st.done?nextBtn():`<p><button data-act="typed-check">Prüfen</button></p>`);
+  const idk=!a.control&&!st.showSol?` <button class="secondary" data-act="typed-idk">Ich weiß es nicht</button>`:'';
+  return fbox(st.msg,st.msgGood)+sol+frame+typedField(a)+(st.done?nextBtn():`<p><button data-act="typed-check">Prüfen</button>${idk}</p>`);
 }
 /* ---------- Hilfe-Treppe für Sätze ---------- */
 const wordCount=s=>String(s||'').trim().split(/\s+/).filter(Boolean).length;
@@ -1686,12 +1700,21 @@ function vHint(it,c,level,U){
   if(level===1)return pre+`Tipp: Es beginnt mit „${w[0]}“`+(w.includes(' ')?` (${w.split(' ').length} Wörter).`:` und hat ${w.replace(/'/g,'').length} Buchstaben${w.includes("'")?' und einen Apostroph':''}.`);
   return pre+`Tipp: Es beginnt mit „${w.slice(0,Math.min(3,Math.max(1,w.length-1)))}…“.`;
 }
+// Vokabeltraining – „Ich weiß es nicht“: nächste Hilfe (Anfangsbuchstabe → mehr Buchstaben → Lösung zum Einprägen)
+function vIdk(){
+  const v=cur.v,t=v.cur,st=t?.st,U=cur.unit;if(!st||st.done)return;const it=vItem(t.id);
+  if(st.hintAt&&Date.now()-st.hintAt<4000){st.msg='Lies zuerst die Hilfe. '+(st.lastHint||'');st.msgGood=false;render();return}
+  v.stepSec=0;st.tries=(st.tries||0)+1;st.level=Math.min(3,(st.level||0)+1);st.msgGood=null;if(st.level>=3)st.sawSol=true;
+  st.msg='Kein Problem! '+vHint(it,'',st.level,U);st.hintAt=Date.now();st.lastHint=st.msg;
+  if(st.level>=3){st.showSol=true;st.val=''}
+  save();render();focusAnswer();
+}
 function vCheckWrite(){
   const v=cur.v,t=v.cur,st=t.st,U=cur.unit,it=vItem(t.id);
   const raw=String(st.val||'').trim();if(!raw||st.done)return;
   const c=canonV(raw,U),answers=[it.en,...(it.alt||[])].map(x=>canonV(x,U));
   v.stepSec=0;
-  if(!answers.includes(c)&&isJunk(raw,[it.en,...(it.alt||[])])){v.junk++;st.msgGood=false;st.msg='Versuch es wirklich – tippe, was du glaubst. Unsinn-Eingaben zählen nicht als Versuch.';save();render();focusAnswer();return}
+  if(!answers.includes(c)&&isJunk(raw,[it.en,...(it.alt||[])])){v.junk++;st.msgGood=false;st.msg='Unsinn-Eingaben zählen nicht als Versuch. Tippe, was du glaubst – oder tippe auf „Ich weiß es nicht“, dann bekommst du eine Hilfe.';save();render();focusAnswer();return}
   if(!answers.includes(c)){const soft=softReject(st,c);if(soft){st.msg=soft;st.msgGood=false;save();render();focusAnswer();return}}
   st.tries=(st.tries||0)+1;
   if(answers.includes(c)){
@@ -2018,6 +2041,24 @@ function hintText(a,level,r){
   const more=a.hint2||startOf(a.model||'');
   return more?(r.hint?r.hint+' ':'')+more:base;
 }
+/* „Ich weiß es nicht“: ehrlich statt Unsinn tippen. Zählt als Versuch (nicht „auf Anhieb richtig“, kommt später wieder)
+   und springt gleich zu einer Hilfe, die wirklich weiterhilft: Wörter → Anfangsbuchstaben, dann Lösung · Sätze → Satzgerüst, dann Bausteine. */
+function idkTyped(){
+  const d=cur.d,a=currentTask(),st=a?.st;if(!a||!st||st.done||a.control||st.tl)return;
+  if(st.hintAt&&Date.now()-st.hintAt<4000){st.msg='Lies zuerst die Hilfe. '+(st.lastHint||'');st.msgGood=false;render();return}
+  d.stepSec=0;st.tries=(st.tries||0)+1;st.idk=(st.idk||0)+1;if(st.firstWrong==null)st.firstWrong='–';
+  const r={ok:false,hint:null,near:false};
+  if(isLadder(a)){
+    st.level=Math.min(3,Math.max(2,(st.level||0)+1));st.msgGood=null;st.hintAt=Date.now();
+    if(st.level===2){st.frame=true;st.msg='Kein Problem! '+(a.t==='correct'&&a.mark?'Die falschen Wörter sind jetzt markiert.':'Unten siehst du ein Satzgerüst. Ergänze die fehlenden Wörter.')+(a.hint2?' '+a.hint2:'')}
+    else{startTiles(a);st.msg='Kein Problem! Baue die Lösung aus den Bausteinen.'}
+  }else{
+    st.level=Math.min(3,Math.max(2,(st.level||0)+1));st.msgGood=null;st.hintAt=Date.now();
+    st.msg='Kein Problem! '+hintText(a,st.level,r);
+    if(st.level>=3){st.showSol=true;st.val=''}
+  }
+  st.lastHint=st.msg;save();render();if(!st.tl)focusAnswer();
+}
 function checkTyped(){
   const d=cur.d,a=currentTask(),st=a.st;
   const raw=String(st.val||'').trim();if(!raw||st.done)return;
@@ -2029,7 +2070,7 @@ function checkTyped(){
     complete(a,r.ok);render();focusAnswer();return;
   }
   // Unsinn zählt nicht als Versuch – so lässt sich die Hilfe nicht „durchklicken“
-  if(!r.ok&&(isJunk(raw,a.t==='find'?a.fix:(a.ans||[]))||(SENT_TYPES.includes(a.t)&&gibberish(canon(raw))))){d.junk++;st.msg='Versuch es wirklich – schreib, was du glaubst. Unsinn-Eingaben zählen nicht als Versuch.';st.msgGood=false;save();render();focusAnswer();return}
+  if(!r.ok&&(isJunk(raw,a.t==='find'?a.fix:(a.ans||[]))||(SENT_TYPES.includes(a.t)&&gibberish(canon(raw))))){d.junk++;st.msg='Unsinn-Eingaben zählen nicht als Versuch. Schreib, was du glaubst – oder tippe auf „Ich weiß es nicht“, dann bekommst du eine Hilfe.';st.msgGood=false;save();render();focusAnswer();return}
   if(!r.ok){const soft=softReject(st,canon(raw));if(soft){st.msg=soft;st.msgGood=false;save();render();focusAnswer();return}}
   st.tries=(st.tries||0)+1;
   if(!r.ok&&st.firstWrong==null)st.firstWrong=raw;
@@ -2160,6 +2201,7 @@ document.addEventListener('click',e=>{
       case'v-check':{if(vst.done||vst.sel==null)return;const sk='v'+v.n+'-'+t.id;if(shownAt[sk]&&Date.now()-shownAt[sk]<1200)v.quick++;
         vst.done=true;vst.ok=vst.sel===t.ans;vAfter(t.id,t.type,vst.ok,false);render();focusAnswer();return}
       case'typed-check':vCheckWrite();return;
+      case'typed-idk':vIdk();return;
       case'vpause':v.stepSec=0;clockState='';save();view='vpause';render();window.scrollTo(0,0);return;
       case'vcard':cardData=v.submitted;view='card';render();window.scrollTo(0,0);return;
       case'vsubmit':{const s=vStats(v,cur.unit);if(cur.preview){vSubmit('voc');return}
@@ -2196,10 +2238,12 @@ document.addEventListener('click',e=>{
       const mk=document.getElementById('refmark');if(mk&&!x.ok)mk.scrollIntoView({behavior:'smooth',block:'center'});else focusAnswer();return}
     case'rd-next':if(st.qi<a.qs.length-1){st.qi++;save();render();window.scrollTo({top:document.querySelector('hr')?.offsetTop||0,behavior:'smooth'})}else advance();return;
     case'typed-check':checkTyped();return;
+    case'typed-idk':idkTyped();return;
     case'co-go':coachGo(a);return;
     case'co-sel':{const c=st.co?.cur;if(c&&!c.done){c.sel=i;saveSoon();render()}return}
     case'co-check':coachChoice(a);return;
     case'co-type':coachType();return;
+    case'co-idk':coachIdk();return;
     case'ord-add':if(!st.done&&!st.picked.includes(i)){st.picked.push(i);saveSoon();render()}return;
     case'ord-rem':if(!st.done){st.picked.splice(j,1);saveSoon();render()}return;
     case'ord-check':{if(st.done||st.picked.length!==a.tiles.length)return;const qk=quick(a.key+'-0',a.t==='dialog'?5000:2500);
