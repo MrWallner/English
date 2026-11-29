@@ -49,6 +49,16 @@ Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraf
 
 **„Ich weiß es nicht“ (ab Version 10.4):** Bei jeder Schreibaufgabe (auch im Lerncoach und im Vokabeltraining, nicht in der Lernkontrolle) gibt es diesen Knopf. Wer ein Wort wirklich nicht kennt, bekommt sofort eine Hilfe, die weiterhilft: bei Wörtern zuerst die Anfangsbuchstaben, dann die Lösung zum Einprägen; bei Sätzen zuerst das Satzgerüst, dann die Bausteine; im Lerncoach zuerst einen Hinweis mit dem Anfang der Lösung, dann die Lösung mit Erklärung. Die Aufgabe zählt dann nicht als „auf Anhieb richtig“ und kommt später noch einmal. Zwischen zwei Hilfen müssen 4 Sekunden liegen (zuerst lesen). Die Meldung bei Unsinn-Eingaben weist auf den Knopf hin.
 
+**LRS-Modus (ab Version 10.5, Silben ab 10.6):** Auf der Startseite gibt es das Häkchen **„Legasthenie / LRS“** (für alle sichtbar; die Kinder sollen es nur nach Absprache mit dir setzen). Im LRS-Modus:
+- **Rechtschreibfehler zählen nicht.** Das Kind tippt weiter aus dem Gedächtnis; ein Wort, das dem richtigen ähnlich ist (je nach Länge 1–3 Buchstaben anders, Buchstabendreher zählen als 1), gilt als richtig. Das Programm zeigt freundlich die richtige Schreibweise („✏️ Richtig geschrieben: hospitl → hospital“). Ganz falsche Wörter oder ein anderes echtes Wort (male statt female, left statt right) bleiben falsch. Gilt in HÜs, Lerncoach, Lückentexten, Lernkontrolle und Vokabeltraining.
+- **Silben-Bausteine (ab 10.6):** Bei Wörtern und kurzen Ausdrücken (bis 4 Wörter) tippt das Kind zuerst selbst. Liegt es daneben oder tippt es „Ich weiß es nicht“, legt es das Wort aus Silben (z. B. hos · pi · tal, dazu ein falscher Baustein wie „tel“; einsilbige Wörter als Anlaut + Reim: ch · urch; unregelmäßige Verben: die drei Formen + eine falsche Form wie „finded“). Ein Prüfversuch. **Auf Anhieb richtig gelegt zählt wie richtig geschrieben** (bringt Fortschritt, im Vokabeltraining „ohne Hilfe“, keine Wiederholung). Falsch gelegt → Lösung zum Abschreiben, die Aufgabe kommt wieder. Nicht in der Lernkontrolle. Sätze haben weiter die Wort-Bausteine.
+- Silbentrennung macht das Programm selbst. Ausnahmen trägt man in der Unit-Datei ein: `syllables: {somewhere: 'some-where', politely: 'po-lite-ly'}`. Prüfen: Vorschau im LRS-Modus.
+- **Buchstabensalat** wird durch eine Auswahlaufgabe zum selben Wort ersetzt.
+- **Lesetexte** haben einen Knopf „🔊 Text vorlesen“ (und „Frage vorlesen“), wenn das Gerät eine englische Stimme hat.
+- Auf der **Ergebniskarte** steht gut sichtbar „LRS-Modus · Rechtschreibung nicht gewertet“. Das ist durch das Prüfzeichen geschützt (beim Kontrollieren auf der Lehrerseite das Häkchen „LRS-Modus“ setzen).
+- Wer eine HÜ oder das Vokabeltraining einmal im LRS-Modus begonnen hat, behält ihn dafür. Das Häkchen wird nicht vom letzten Kind am selben Gerät übernommen.
+- Auf der Lehrerseite gibt es „Vorschau im LRS-Modus“.
+
 **Vokabeltraining:** Wer die angezeigte Lösung nur abschreibt, steigt keine Stufe auf (das Wort kommt bald wieder). Unsinn zählt nicht als Versuch. Mit verteiltem Lernen (Unit 4) zählt ein Wort 80 %, wenn es an einem Tag sicher ist, und 100 %, wenn es an einem anderen Tag noch gewusst wird; die Karte zeigt, an wie vielen Tagen geübt wurde, und die Kinder dürfen mehrmals abgeben (es zählt die neueste Karte). Details siehe Teil 3, „verteiltes Lernen“. Der Hinweis zu schnellen Antworten/Unsinn erscheint erst, wenn es im Verhältnis zur Zahl der Aufgaben viele sind (ab 10 %, mindestens 6).
 
 **Beispiel-Unit:** Auf der Lehrerseite gibt es „Beispiel · Neue Aufgabentypen“ mit allen Aufgabentypen zum Ausprobieren (nur Vorschau, keine Schüler-Links).
@@ -248,7 +258,7 @@ vocab: { title: '…', spaced: [70, 85, 100], items: [...] } // strenger: drei T
 - „Sicher“ wird ein Wort wie bisher (zweimal ohne Hilfe, dazwischen mindestens 8 andere Aufgaben).
 - An jedem späteren Kalendertag beginnt das Training mit „Weißt du es noch?“: Jedes sichere Wort wird einmal ohne Hilfe abgefragt. Gewusst → nächste Stufe. Vergessen → das Wort wird neu geübt; schafft es das Kind am selben Tag wieder bis „sicher“, zählt der Tag trotzdem.
 - Wie lange oder wie oft geübt wird, ist egal. Es zählt nur, dass die Tage verschieden sind.
-- Sind alle Wörter für heute erledigt, sagt das Programm das und nennt den Wert, der am nächsten Tag möglich ist.
+- Sind alle Wörter für heute erledigt, sagt das Programm das und nennt den Wert, der am nächsten Tag möglich ist. Ab Version 10.5: Der Bildschirm bietet „Ergebniskarte abgeben“, „Für heute aufhören“ und „Freiwillig weiterüben“. Wer freiwillig weiterübt, sieht oben dauerhaft „✓ Für heute bist du fertig – das erhöht deinen Stand heute nicht mehr“ (vorher wurde einfach weiter abgefragt, und Kinder übten lange, ohne dass der Wert stieg).
 - Die Kinder können **mehrmals abgeben**; es zählt die neueste Karte. Auf der Karte steht, an wie vielen Tagen geübt wurde.
 - Der Kalendertag wird auf dem Gerät des Kindes gezählt. Das Kind muss immer **dasselbe Gerät und denselben Browser** verwenden.
 - In der Vorschau gibt es den Knopf „Nächsten Tag simulieren“.

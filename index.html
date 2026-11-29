@@ -55,6 +55,8 @@ label{display:block;font-size:.9rem;font-weight:600}
 .reading{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;background:#fffaf0;border:1px solid #ead9b4;border-radius:12px;padding:14px 18px;line-height:1.75;white-space:pre-line}
 .keys{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.keys span{background:#fff;border:2px solid #cbb8c9;border-radius:10px;padding:6px 12px;font-weight:700;font-size:1.05rem}
 .coach{display:flex;gap:10px;align-items:flex-start;background:#f4f1ff;border-radius:12px;padding:10px 14px;margin:10px 0}.coach .cav{font-size:1.6rem;line-height:1.2}.coach p{margin:.3em 0}.coach ul{margin:.3em 0;padding-left:1.2em}
+.sylslot{min-height:52px}
+.lrsbox{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;font-size:.95rem;cursor:pointer}.lrsbox input{width:22px;height:22px;margin-top:2px;flex:none}.rlrs{display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;background:#fff3e9;color:#8a4a0c;font-weight:700;font-size:.9rem}
 .tmap{display:grid;gap:2px;max-width:420px;margin:10px auto 4px;background:#e2dccb;padding:4px;border-radius:10px}
 .tmap div{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.62rem;border-radius:4px;text-align:center;line-height:1.1;overflow:hidden}
 .tmap .mr{background:#bdbdbd}.tmap .mb{background:#d5e6c4}.tmap .mp{background:#fff;hyphens:manual;overflow-wrap:anywhere;padding:0 1px}.tmap .mp span{font-size:1.35rem}.tmap .mk{outline:3px solid var(--brand);outline-offset:-3px}.tmap .my{font-size:1.2rem}.tmap .my small{font-size:.8rem}
@@ -200,7 +202,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.4'
+  version: '10.6'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -435,11 +437,77 @@ function buildHW(d,U,h){U.homeworks[h-1].tasks.forEach((t,i)=>{if(!usable(t))ret
   addTask(d,{...clone(t),key:`c${h}-${i}`})})}
 
 let pendingUser=null;
+let lrsChoice=null;
 function readUser(){
-  if(pendingUser){const p=pendingUser;pendingUser=null;return p}
+  if($('#lrs'))lrsChoice=$('#lrs').checked;
+  if(pendingUser){const p=pendingUser;pendingUser=null;return{...p,lrs:!!lrsChoice}}
   const name=niceName($('#name')?.value||''),k=($('#klasse')?.value||'').trim().toUpperCase().replace(/\s+/g,'');
-  return{name,k};
+  return{name,k,lrs:!!lrsChoice};
 }
+/* LRS-Modus (Legasthenie / Lese-Rechtschreib-Schwäche): Rechtschreibfehler zählen nicht, Buchstabensalat wird zur Auswahl,
+   Lesetexte können vorgelesen werden. Das Kind wählt ihn selbst auf der Startseite; er steht gut sichtbar auf der Ergebniskarte
+   und ist durch das Prüfzeichen geschützt. Wer eine HÜ einmal im LRS-Modus bearbeitet hat, behält ihn für diese HÜ. */
+const isLRS=()=>!!(cur&&(cur.d?.lrs||cur.v?.lrs||cur.lrsPreview));
+// Abstand zweier Wörter mit Buchstabendrehern (Damerau-Levenshtein, eingeschränkt)
+function dlev(a,b){const m=a.length,n=b.length;if(Math.abs(m-n)>3)return 9;const d=Array.from({length:m+1},(_,i)=>{const r=new Array(n+1).fill(0);r[0]=i;return r});for(let j=0;j<=n;j++)d[0][j]=j;
+  for(let i=1;i<=m;i++)for(let j=1;j<=n;j++){const c=a[i-1]===b[j-1]?0:1;d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+c);if(i>1&&j>1&&a[i-1]===b[j-2]&&a[i-2]===b[j-1])d[i][j]=Math.min(d[i][j],d[i-2][j-2]+1)}return d[m][n]}
+const lrsTol=L=>L<=2?0:L<=4?1:L<=7?2:3;
+const wordsIn=x=>String(x||'').toLowerCase().replace(/[’‘`´]/g,"'").match(/[a-zäöüß']+/g)||[];
+// alle echten Wörter der Unit – ein Kind, das ein anderes echtes Wort schreibt (male statt female), hat sich nicht verschrieben
+function lrsGuard(U){if(U._lrsG)return U._lrsG;const S=new Set();Object.values(U.words||{}).forEach(w=>[w.en,...(w.alt||[])].forEach(x=>wordsIn(x).forEach(t=>S.add(t))));
+  (U.vocab?.items||[]).forEach(it=>[it.en,...(it.alt||[]),...(it.forms||[])].forEach(x=>wordsIn(x).forEach(t=>S.add(t))));return U._lrsG=S}
+// Schreibfehler zum ähnlichsten erwarteten Wort korrigieren. Gibt den korrigierten Text und die Änderungen zurück.
+function lrsFix(raw,dictSrc,U){
+  U=U||cur.unit;const dict=[...new Set(dictSrc.flatMap(wordsIn))],D=new Set(dict),G=lrsGuard(U),changes=[];
+  const text=String(raw).replace(/[A-Za-zÄÖÜäöüß’'´`]+/g,tok=>{const t=tok.toLowerCase().replace(/[’´`]/g,"'");if(D.has(t)||t.replace(/'/g,'')===''||G.has(t))return tok;
+    let best=null,bd=99,tie=false;for(const w of dict){const dd=dlev(t,w);if(dd<bd){bd=dd;best=w;tie=false}else if(dd===bd&&w!==best)tie=true}
+    if(best&&!tie&&bd<=(t[0]===best[0]?lrsTol(best.length):Math.min(1,lrsTol(best.length)))){changes.push([tok,best]);return best}return tok});
+  return{text,changes};
+}
+/* Silben-Bausteine (LRS-Modus): Wer ein Wort nicht schreiben kann, legt es aus Silben. Trennung automatisch
+   (Vokalgruppen, V-CV / VC-CV, einsilbige Wörter: Anlaut + Reim, z. B. ch-urch); Ausnahmen in der Unit: syllables: {somewhere: 'some-where'} */
+function sylAuto(w){
+  if(w.length<=3)return[w];   // kurze Wörter (the, of, map) bleiben ganz
+  const V='aeiouy',isV=(c,i)=>V.includes(c)&&!(c==='y'&&i===0);
+  const groups=[];for(let i=0;i<w.length;){if(isV(w[i],i)){let j=i;while(j<w.length&&isV(w[j],j))j++;groups.push([i,j]);i=j}else i++}
+  if(groups.length>1){const [a,b]=groups[groups.length-1];if(a===w.length-1&&w[a]==='e'&&b===w.length)groups.pop()}
+  if(groups.length<=1){const f=groups.length?groups[0][0]:0;return f>0&&w.length>2?[w.slice(0,f),w.slice(f)]:[w]}
+  const cuts=groups.slice(0,-1).map((g,k)=>{const end=g[1],next=groups[k+1][0],cons=next-end,pair=w.slice(end,next);
+    if(cons===2&&['ch','sh','th','ph','wh','qu'].includes(pair))return end;if(cons===2&&pair==='ck')return next;return cons<=1?end:end+1});
+  const out=[];let st=0;cuts.forEach(c=>{out.push(w.slice(st,c));st=c});out.push(w.slice(st));return out.filter(Boolean);
+}
+function sylOf(word,U){
+  const w=String(word).toLowerCase().replace(/[’´`]/g,"'"),m=/^(.*?)('s)?$/.exec(w),base=m[1],suf=m[2]||'';
+  const o=((U||cur.unit).syllables||{})[base];const parts=(o?o.split('-'):sylAuto(base));parts[parts.length-1]+=suf;return parts;
+}
+const sylEligible=x=>!!x&&String(x).trim().split(/\s+/).length<=4&&String(x).length<=32;
+function sylMake(answer,U,whole){
+  const words=String(answer).replace(/[.!?]+$/,'').trim().split(/\s+/),tiles=[];
+  if(whole){   // unregelmäßige Verben: die drei Formen als Bausteine, dazu eine typische falsche Form (finded)
+    words.forEach((w,wi)=>tiles.push({t:w,sp:wi<words.length-1}));if(whole.fake)tiles.push({t:whole.fake,fake:true});
+    return{tiles,order:shuffle(tiles.map((_,i)=>i)),picked:[],goal:String(answer).trim()}}
+  words.forEach((w,wi)=>{const P=sylOf(w,U);P.forEach((t,ti)=>tiles.push({t,sp:ti===P.length-1&&wi<words.length-1}))});
+  // ein falscher Baustein: ein Vokal vertauscht (tal → tel), damit man genau hinschauen muss
+  const swap={a:'e',e:'a',i:'e',o:'u',u:'o'},cand=shuffle(tiles.filter(x=>/[aeiou]/.test(x.t)).map(x=>x.t));
+  for(const c of cand){const k=c.search(/[aeiou]/),f=c.slice(0,k)+swap[c[k]]+c.slice(k+1);if(!tiles.some(x=>x.t===f)){tiles.push({t:f,fake:true});break}}
+  return{tiles,order:shuffle(tiles.map((_,i)=>i)),picked:[],goal:String(answer).replace(/[.!?]+$/,'').trim()};
+}
+const sylNorm=x=>String(x).toLowerCase().replace(/[’´`]/g,"'").replace(/[^a-zäöüß']/g,'');
+function sylBlock(S){
+  const built=S.picked.map(i=>S.tiles[i].t+(S.tiles[i].sp?' ':'')).join('');
+  return`<p class="note">Tippe die Silben in der richtigen Reihenfolge an. Tippst du oben eine Silbe an, kommt sie zurück. <b>Achtung:</b> Ein Baustein gehört nicht dazu. Du hast <b>einen</b> Versuch.</p>
+  <div class="slot sylslot">${S.picked.length?S.picked.map((i,j)=>`<button class="tile" data-act="sy-rem" data-j="${j}">${esc(S.tiles[i].t)}</button>`).join(''):'<span class="note">Hier entsteht dein Wort.</span>'}</div>
+  ${built?`<p class="q" style="text-align:center;letter-spacing:.02em">${esc(built)}</p>`:''}
+  <div class="tiles">${S.order.filter(i=>!S.picked.includes(i)).map(i=>`<button class="tile" data-act="sy-add" data-i="${i}">${esc(S.tiles[i].t)}</button>`).join('')}</div>
+  <p><button data-act="sy-check" ${S.picked.length?'':'disabled'}>Wort prüfen</button></p>`;
+}
+const SYL_START='Lege das Wort aus den Silben-Bausteinen – so geht es leichter.';
+const lrsNote=ch=>ch.length?` ✏️ Richtig geschrieben: ${ch.map(([a,b])=>`${a} → ${b}`).join(', ')}.`:'';
+// Wörter, die in einer Aufgabe erwartet werden
+function lrsDict(a,U){U=U||cur.unit;const L=[...(a.ans||[]),...(a.fix||[]),a.model||'',...(a.keys||[]),...(a.easy?[a.easy.model]:[])];
+  if(a.plan){(a.plan.slots||[]).forEach(sl=>L.push(...sl.from));L.push(...(a.plan.bank?.words||[]))}
+  if(!a.ans?.length&&!a.fix?.length)Object.values(U.words||{}).forEach(w=>L.push(w.en));
+  return L}
 /* Vertippt? Bevor ein NEUER Name startet, mit den Namen vergleichen, die auf diesem Gerät schon gespeichert sind.
    Ähnlich = gleiche Wörter in anderer Reihenfolge · ein Wort gleich, das andere ähnlich (Tippfehler, Spitzname, Anfang gleich) · ganzer Name 1–2 Buchstaben anders.
    Dann fragen: „Bist du …?“ – so findet das Kind seinen Fortschritt wieder und du bekommst immer dieselbe Schreibweise. */
@@ -473,7 +541,7 @@ function checkSimilar(ui,h,name,k){
   window.scrollTo(0,0);return true;
 }
 function startHW(ui,h){
-  const {name,k}=readUser();
+  const {name,k,lrs}=readUser();
   const np=nameProblem(name);if(np){alert(np);$('#name').focus();return}
   if(!k){alert('Bitte gib deine Klasse ein.');$('#klasse').focus();return}
   if(checkSimilar(ui,h,name,k))return;
@@ -491,6 +559,7 @@ function startHW(ui,h){
   // Nachfrist: Link mit späterer Frist öffnet eine wegen Fristende abgeschlossene HÜ wieder (nicht „erledigt“ oder „vorzeitig abgegeben“)
   if(cur.d.finished&&cur.d.result?.status==='deadline'&&dl&&dl>Date.now()){cur.d.finished=null;cur.d.result=null;cur.d.reopened=(cur.d.reopened||0)+1;cur.d.stepSec=0}
   if(FOCUS)cur.d.deadline=dl;   // die Frist kommt immer aus dem Link der Lehrkraft
+  if(lrs&&!cur.d.finished)cur.d.lrs=true;   // einmal LRS-Modus = bleibt für diese HÜ (steht auf der Karte)
   save();
   if(!cur.d.finished&&cur.d.deadline&&Date.now()>cur.d.deadline){endHW('deadline');return}
   if(cur.d.finished){cardData=cur.d.result;view='card'}else view='task';
@@ -498,7 +567,7 @@ function startHW(ui,h){
 }
 function startPreview(ui,h){
   const U=UNITS[ui];
-  cur={u:{name:'Vorschau',klasse:'–'},unit:U,ui,h,d:newSession(),preview:true};
+  cur={u:{name:'Vorschau',klasse:'–'},unit:U,ui,h,d:newSession(),preview:true,lrsPreview:!!$('#prevlrs')?.checked};
   buildHW(cur.d,U,h);view='task';render();window.scrollTo(0,0);
 }
 // Welche Wörter einer Aufgabe waren wirklich das Problem?
@@ -726,13 +795,13 @@ function stats(d){
   return{wert:P.pct,done:P.done,total:P.total,lost:P.lost,practice,firstPct:practice?Math.round(100*first/practice):0,ctlOk,ctlTotal,lvl,
     weakIds:wk.words,weak:wk.words.map(w=>cur.unit.words[w].en),rules:wk.rules};
 }
-function sig(p){return cyrb53([CONFIG.secret,p.unit,p.h,normName(p.n),normName(p.k),p.wert,p.lvl,p.date].join('|')).toString(36).toUpperCase().slice(-5)}
+function sig(p){return cyrb53([CONFIG.secret,p.unit,p.h,normName(p.n),normName(p.k),p.wert,p.lvl,p.date,...(p.lrs?['lrs']:[])].join('|')).toString(36).toUpperCase().slice(-5)}
 // status: 'done' = vollständig · 'early' = vom Kind vorzeitig beendet · 'deadline' = bei Fristende nicht fertig
 function makeResult(status){
   const d=cur.d,s=stats(d),finished=status==='done';
   const p={unit:cur.unit.id,unitLabel:unitLabel(cur.unit),hwTitle:`HÜ ${hwNo(cur.unit,cur.h)}: ${cur.unit.homeworks[cur.h-1].title}`,h:cur.h,n:cur.u.name,k:cur.u.klasse,
     wert:finished?s.wert:Math.min(99,s.wert),sec:d.seconds,lvl:finished?s.lvl:'-',ctl:finished?`${s.ctlOk}/${s.ctlTotal}`:'',first:s.firstPct,weak:s.weak.slice(0,8),
-    weakIds:s.weakIds,rules:s.rules,done:s.done,total:s.total,lost:s.lost,capped:!!d.capped,quick:d.quick,junk:d.junk,tasks:s.practice,date:dateStr(),finished,status};
+    weakIds:s.weakIds,rules:s.rules,done:s.done,total:s.total,lost:s.lost,capped:!!d.capped,quick:d.quick,junk:d.junk,tasks:s.practice,date:dateStr(),finished,status,lrs:!!d.lrs};
   p.code=sig(p);return p;
 }
 function endHW(status){
@@ -956,9 +1025,10 @@ function coachChoice(a){
 /* Lerncoach – „Ich weiß es nicht“: 1. Mal eine Hilfe (Hinweis + Anfang der Lösung), 2. Mal die Lösung mit Erklärung. */
 function coachIdk(){
   const a=currentTask();if(!a||a.t!=='coach')return;const co=coState(a),c=co.cur;if(!c||c.done)return;
-  const it=coItem(a),S=a.steps[co.s];if(!it?.ans)return;
+  const it=coItem(a),S=a.steps[co.s];if(!it?.ans||c.syl)return;
   if(c.hintAt&&Date.now()-c.hintAt<4000){c.msg='Lies zuerst die Hilfe. '+(c.lastHint||'');render();return}
   cur.d.stepSec=0;c.tries++;
+  if(c.tries===1&&isLRS()&&!c.sylUsed&&sylEligible(it.ans[0])){c.sylUsed=true;c.syl=sylMake(it.ans[0]);c.msg='Kein Problem! '+SYL_START;c.hintAt=Date.now();save();render();return}
   if(c.tries===1){
     const w=it.ans[0],ws=w.split(' '),start=ws.length>1?ws.slice(0,Math.ceil(ws.length/3)).join(' '):w.slice(0,Math.max(1,Math.min(3,w.length-2)));
     const hint=`${it.hint||S.remember||''} So beginnt die Lösung: „${start} …“`.trim();
@@ -969,14 +1039,16 @@ function coachIdk(){
 function coachType(){
   const a=currentTask();if(!a||a.t!=='coach')return;const co=coState(a),c=co.cur;if(!c||c.done)return;
   const it=coItem(a),S=a.steps[co.s],raw=String($('#answer')?.value||'').trim();if(!raw)return;
-  const U=cur.unit,cr=canon(raw,U),loose=looseMatch(raw,it.ans,U);
-  const ok=it.ans.some(x=>canon(x,U)===cr)||(it.accept||[]).some(r=>RX(r).test(cr))||!!loose;cur.d.stepSec=0;
+  const U=cur.unit;let cr=canon(raw,U),loose=looseMatch(raw,it.ans,U);
+  let ok=it.ans.some(x=>canon(x,U)===cr)||(it.accept||[]).some(r=>RX(r).test(cr))||!!loose;cur.d.stepSec=0;
+  if(!ok&&isLRS()){const F=lrsFix(raw,it.ans,U),fc=canon(F.text,U);if(F.changes.length&&(it.ans.some(x=>canon(x,U)===fc)||(it.accept||[]).some(r=>RX(r).test(fc)))){ok=true;loose={note:lrsNote(F.changes).trim()}}}
   if(!ok&&isJunk(raw,it.ans)){c.msg='Unsinn zählt nicht als Versuch. Schreib, was du glaubst – oder tippe auf „Ich weiß es nicht“, dann bekommst du eine Hilfe.';c.val=raw;render();return}
   if(!ok){const soft=softReject(c,cr);if(soft){c.msg=soft;c.val=raw;render();return}}
   if(ok){c.done=true;c.ok=true;c.first=c.tries===0;c.val=raw;c.msg=(c.first?`${PRAISE[co.n%4]} ${it.ok||''}`:'✓ Richtig – diesmal mit Hilfe. Gleich kommt noch eine ähnliche Aufgabe.')+(loose?.note?' '+loose.note:'');coRecord(a,c);save();render();return}
   c.tries++;c.val=raw;
   // fix: genau diese falsche Antwort → Erklärung · tips: [{re, hint}] → Erklärung, wenn das Muster vorkommt
   const fix=(it.fix&&Object.entries(it.fix).find(([k])=>canon(k,U)===cr)?.[1])||(it.tips||[]).find(t=>RX(t.re).test(cr))?.hint;
+  if(c.tries===1&&isLRS()&&!c.sylUsed&&sylEligible(it.ans[0])){c.sylUsed=true;c.syl=sylMake(it.ans[0],U);c.msg=`Noch nicht ganz. ${fix?fix+' ':''}${SYL_START}`;save();render();return}
   if(c.tries===1){
     // Reihenfolge: eigene Erklärung → typischer Grammatikfehler → genau zeigen, wo der Fehler ist → allgemeiner Tipp
     const hint=fix||errorHint(cr,U)||diffHint(raw,it.ans,U)||it.hint||`Es beginnt mit „${it.ans[0].split(' ')[0]}“.`;
@@ -1027,6 +1099,7 @@ function rCoach(a){
   if(c.kind==='why')h+=`<div class="coach"><span class="cav" aria-hidden="true">🧑‍🏫</span><div><b>Kurze Nachfrage:</b></div></div>`;
   h+=c.kind!=='why'?mapOf(it)+imgStrip(it):'';
   h+=`<p class="q">${esc(it.q)}</p>`;
+  if(it.ans&&c.syl&&!c.done)return h+fbox(c.msg,false)+sylBlock(c.syl);
   if(it.ans){
     h+=`<input id="answer" class="input" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" value="${esc(c.val||'')}" ${c.done?'readonly':''} placeholder="Deine Antwort …" enterkeyhint="done">`;
     h+=fbox(c.msg,c.done?c.ok:false);
@@ -1076,6 +1149,7 @@ function imgMissing(el){
   a.st.done=true;a.st.skipped=true;a.st.noImg=true;save();render();
 }
 function taskHTML(a){
+  if(a.t==='letters'&&isLRS()&&!a.st?.done&&!(a.st?.picked||[]).length&&a.w?.[0]){const m=genMC(a.w[0]);if(m){const key=a.key,flags={review:a.review,extra:a.extra};Object.keys(a).forEach(k=>delete a[k]);Object.assign(a,prep(clone(m),cur.unit),flags,{key,st:{}})}}
   const sk=a.key+'-'+(a.t==='reading'?(a.st.qi||0):0);
   if(!shownAt[sk])shownAt[sk]=Date.now();
   let html='';
@@ -1175,7 +1249,7 @@ function rReading(a){
   if(readPhase(a)==='read'){
     const ready=cur.d.stepSec>=minReadFor(a);
     return`<h2>Reading: ${esc(R.title)}</h2><p class="note">Lies den Text in Ruhe <b>ganz</b> durch. Danach kommen Fragen – die ersten ${a.gistN?'beantwortest du <b>aus dem Gedächtnis</b>, ohne Text':'beziehen sich auf den ganzen Text'}.</p>
-    ${imgStrip(R)}${readingHTML(R,esc(R.text))}
+    ${isLRS()&&canSpeak()?'<p><button class="secondary small" data-act="rd-say">🔊 Text vorlesen</button> <span class="note">Nochmal antippen = stoppen</span></p>':''}${imgStrip(R)}${readingHTML(R,esc(R.text))}
     <p><button data-act="rd-read" id="readbtn" ${ready?'':'disabled'}>Ich habe den Text gelesen →</button> <span class="note" id="readnote">${ready?'':'Lies zuerst den ganzen Text.'}</span></p>`;
   }
   const q=a.qs[st.qi],x=st.ans[st.qi]||{};
@@ -1187,7 +1261,7 @@ function rReading(a){
   let txt=esc(R.text);
   if(x.done&&q.ref&&!q.gist){const r=esc(q.ref);if(txt.includes(r))txt=txt.replace(r,`<mark id="refmark">${r}</mark>`)}
   const textBlock=hide?`<div class="fb"><b>🧠 Aus dem Gedächtnis:</b> Beantworte diese Frage ohne Text. Danach siehst du den Text wieder.</div>`
-    :`${imgStrip(R)}${readingHTML(R,txt)}`;
+    :`${isLRS()&&canSpeak()?'<p><button class="secondary small" data-act="rd-say">🔊 Text vorlesen</button> <button class="secondary small" data-act="rd-sayq">🔊 Frage vorlesen</button></p>':''}${imgStrip(R)}${readingHTML(R,txt)}`;
   return`<h2>Reading: ${esc(R.title)}</h2>${hide?'':'<p class="note">Die Antworten findest du im Text. Lies die passende Stelle genau.</p>'}
   ${textBlock}
   <hr><p class="q">Frage ${st.qi+1} von ${a.qs.length}: ${esc(q.q)}</p>${q.tf!=null?'<p class="note">Stimmt das? (true = richtig, false = falsch)</p>':''}
@@ -1206,6 +1280,7 @@ function typedBlock(a){
   const st=a.st;
   const sol=st.showSol&&!st.done?`<div class="sol" id="sol">${esc(solutionFor(a))}</div>`:'';
   if(st.tl&&!st.done)return fbox(st.msg,st.msgGood)+rTiles(a);
+  if(st.syl&&!st.done)return fbox(st.msg,st.msgGood)+sylBlock(st.syl);
   const frame=st.frame&&!st.done&&!(a.t==='correct'&&a.mark)?`<div class="frame"><span class="note">Satzgerüst:</span><br>${esc(a.scaffold||ownFrame(a)||frameOf(a.model,a.t==='transform'?1:2))}</div>`:'';
   const idk=!a.control&&!st.showSol?` <button class="secondary" data-act="typed-idk">Ich weiß es nicht</button>`:'';
   return fbox(st.msg,st.msgGood)+sol+frame+typedField(a)+(st.done?nextBtn():`<p><button data-act="typed-check">Prüfen</button>${idk}</p>`);
@@ -1442,6 +1517,7 @@ function renderHome(){
   app.innerHTML=`<section class="card"><h2>${isV?'Dein Vokabeltraining':'Deine Hausübung'}</h2>${dlInfo.replace('Du kannst nur noch deine Ergebniskarte ansehen.',isV?'Du kannst weiterüben, aber nicht mehr abgeben.':'Du kannst nur noch deine Ergebniskarte ansehen.')}
   ${storageOK?'':'<div class="fb bad">Achtung: Dieser Browser speichert nichts (z. B. privates Fenster). Schließt du die Seite, ist dein Fortschritt weg.</div>'}
   <div class="two"><label>Vor- und Nachname<input id="name" class="input" autocomplete="off" value="${esc(L.name||'')}" placeholder="z. B. Lena Huber"></label><label>Klasse<input id="klasse" class="input" autocomplete="off" value="${esc(L.klasse||'')}" placeholder="z. B. 2B"></label></div>
+  <label class="lrsbox"><input type="checkbox" id="lrs"> <span><b>Legasthenie / LRS</b> – Rechtschreibfehler zählen dann nicht. <span class="note">Nur wählen, wenn das mit deiner Lehrkraft so abgesprochen ist. Es steht auf deiner Ergebniskarte.</span></span></label>
   ${knownUsers()}
   <p class="note">Nicht du? Trag deinen eigenen Namen und deine Klasse ein, bevor du startest. Mach die Aufgabe auf <b>demselben Gerät</b> fertig – auf einem anderen Gerät beginnst du von vorn.</p>
   <div id="hwlist"></div>
@@ -1499,7 +1575,7 @@ function renderCard(p){
     <div class="rtop ${o?'partial':''}"><b>${STATUS_HEAD[statusOf(p)]}</b><span>${esc(p.unitLabel)}</span></div>
     <div class="rbody">
       <div class="rname">${esc(p.n)} · ${esc(p.k)}</div>
-      <div class="rhw">${esc(p.hwTitle)}</div>
+      <div class="rhw">${esc(p.hwTitle)}</div>${p.lrs?'<div class="rlrs">LRS-Modus · Rechtschreibung nicht gewertet</div>':''}
       <div class="rbig ${o?'partial':''}">${p.wert} %</div><div class="rbiglabel">${I.bigLabel}</div>${I.sub?`<div class="rsub">${esc(I.sub)}</div>`:''}
       <div class="rgrid">${I.tiles.map(t=>`<div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div>`).join('')}</div>
       ${I.line?`<div class="note" style="margin-top:8px">${esc(I.line)}</div>`:''}
@@ -1528,8 +1604,9 @@ function drawCard(p){
   g.fillStyle=grd;g.fillRect(30,30,W-60,170);g.restore();
   text(STATUS_HEAD[statusOf(p)],80,110,o?36:44,'#fff','bold','left');
   text(p.unitLabel,80,165,30,'#fff','normal','left');
-  wrap(`${p.n} · ${p.k}`,W/2,290,54,'#29243a','bold',W-140,62);
-  text(p.hwTitle,W/2,350,32,'#6f6577');
+  wrap(`${p.n} · ${p.k}`,W/2,p.lrs?272:290,54,'#29243a','bold',W-140,62);
+  text(p.hwTitle,W/2,p.lrs?322:350,32,'#6f6577');
+  if(p.lrs){g.font='bold 24px '+F;const tw=g.measureText('LRS-Modus · Rechtschreibung nicht gewertet').width+36;rr(W/2-tw/2,338,tw,36,18);g.fillStyle='#fff3e9';g.fill();text('LRS-Modus · Rechtschreibung nicht gewertet',W/2,364,24,'#8a4a0c','bold')}
   text(`${p.wert} %`,W/2,500,140,o?'#b06a12':'#a31d69','bold');
   text(I.bigLabel,W/2,550,28,'#6f6577');if(I.sub)text(I.sub,W/2,582,24,'#6f6577');
   I.tiles.forEach((t,i)=>{const x=70+i*260;rr(x,605,240,150,22);g.fillStyle='#f8f1f8';g.fill();text(t[0],x+120,680,40,'#29243a','bold');text(t[1],x+120,727,22,'#6f6577')});
@@ -1702,7 +1779,8 @@ function vHint(it,c,level,U){
 }
 // Vokabeltraining – „Ich weiß es nicht“: nächste Hilfe (Anfangsbuchstabe → mehr Buchstaben → Lösung zum Einprägen)
 function vIdk(){
-  const v=cur.v,t=v.cur,st=t?.st,U=cur.unit;if(!st||st.done)return;const it=vItem(t.id);
+  const v=cur.v,t=v.cur,st=t?.st,U=cur.unit;if(!st||st.done||st.syl)return;const it=vItem(t.id);
+  if(isLRS()&&!st.sylUsed){v.stepSec=0;st.sylUsed=true;st.tries=(st.tries||0)+1;st.syl=sylMake(it.verb?it.forms.join(' '):it.en,U,it.verb?{fake:(it.wrong||[]).find(w=>!it.forms.includes(w)&&/ed$/.test(w))||(it.wrong||[]).find(w=>!it.forms.includes(w))}:null);st.msgGood=null;st.msg='Kein Problem! '+SYL_START;st.hintAt=Date.now();save();render();return}
   if(st.hintAt&&Date.now()-st.hintAt<4000){st.msg='Lies zuerst die Hilfe. '+(st.lastHint||'');st.msgGood=false;render();return}
   v.stepSec=0;st.tries=(st.tries||0)+1;st.level=Math.min(3,(st.level||0)+1);st.msgGood=null;if(st.level>=3)st.sawSol=true;
   st.msg='Kein Problem! '+vHint(it,'',st.level,U);st.hintAt=Date.now();st.lastHint=st.msg;
@@ -1712,7 +1790,8 @@ function vIdk(){
 function vCheckWrite(){
   const v=cur.v,t=v.cur,st=t.st,U=cur.unit,it=vItem(t.id);
   const raw=String(st.val||'').trim();if(!raw||st.done)return;
-  const c=canonV(raw,U),answers=[it.en,...(it.alt||[])].map(x=>canonV(x,U));
+  let c=canonV(raw,U),lnote='';const answers=[it.en,...(it.alt||[])].map(x=>canonV(x,U));
+  if(!answers.includes(c)&&isLRS()){const F=lrsFix(raw,[it.en,...(it.alt||[]),...(it.forms||[])],U),fc=canonV(F.text,U);if(F.changes.length&&answers.includes(fc)){c=fc;lnote=lrsNote(F.changes)}}
   v.stepSec=0;
   if(!answers.includes(c)&&isJunk(raw,[it.en,...(it.alt||[])])){v.junk++;st.msgGood=false;st.msg='Unsinn-Eingaben zählen nicht als Versuch. Tippe, was du glaubst – oder tippe auf „Ich weiß es nicht“, dann bekommst du eine Hilfe.';save();render();focusAnswer();return}
   if(!answers.includes(c)){const soft=softReject(st,c);if(soft){st.msg=soft;st.msgGood=false;save();render();focusAnswer();return}}
@@ -1722,6 +1801,9 @@ function vCheckWrite(){
     const ev=vAfter(it.id,'write',true,help);
     const S=v.items[it.id];
     st.msg=ev==='first'?`✓ Richtig! „${it.show}“ sitzt für heute (${vDayVal()[0]} %). An einem anderen Tag fragst du es noch einmal ab.`:ev==='conf'?(S.conf>=vMaxConf()?`✓ Noch gewusst! „${it.show}“ hast du jetzt an ${S.conf+1} Tagen gewusst – 100 % ⭐`:`✓ Noch gewusst! „${it.show}“ hast du jetzt an ${S.conf+1} Tagen gewusst (${vDayVal()[S.conf]} %).`):help==='sol'?`✓ Richtig abgeschrieben. „${it.show}“ kommt gleich noch einmal – dann schaffst du es selbst.`:help?`✓ Richtig – diesmal mit Hilfe. „${it.show}“ kommt bald noch einmal.`:S.lvl===4?`✓ Richtig! „${it.show}“ sitzt jetzt sicher. ⭐`:'✓ Richtig, ohne Hilfe! Noch einmal so, dann sitzt das Wort sicher.';
+    st.msg+=lnote;
+  }else if(isLRS()&&!st.sylUsed){
+    st.sylUsed=true;st.syl=sylMake(it.verb?it.forms.join(' '):it.en,U,it.verb?{fake:(it.wrong||[]).find(w=>!it.forms.includes(w)&&/ed$/.test(w))||(it.wrong||[]).find(w=>!it.forms.includes(w))}:null);st.msgGood=false;st.msg='Noch nicht ganz. '+SYL_START;save();
   }else{
     st.level=Math.min(3,(st.level||0)+1);st.msgGood=false;if(st.level>=3)st.sawSol=true;
     st.msg=vHint(it,c,st.level,U);st.hintAt=Date.now();st.lastHint=st.msg;
@@ -1731,12 +1813,13 @@ function vCheckWrite(){
   render();focusAnswer();
 }
 function needUser(ui){
-  const {name,k}=readUser();
+  const {name,k,lrs}=readUser();vLrsChoice=lrs;
   const np=nameProblem(name);if(np){alert(np);$('#name').focus();return null}
   if(!k){alert('Bitte gib deine Klasse ein.');$('#klasse').focus();return null}
   if(ui!=null&&checkSimilar(ui,'V',name,k))return null;
   store.last={name,klasse:k};const key=userKey(name,k);store.users[key]??={name,klasse:k,units:{}};store.users[key].name=name;return store.users[key];
 }
+let vLrsChoice=false;
 const vOver=()=>cur?.v?.deadline&&Date.now()>cur.v.deadline;
 function startVocab(ui){
   const u=needUser(ui);if(!u)return;
@@ -1744,6 +1827,7 @@ function startVocab(ui){
   const v=u.units[U.id].voc??=vNewState();
   if(v.submitted?.status==='vdeadline'&&FOCUS?.deadline&&FOCUS.deadline>Date.now()){v.submitted=null}   // Nachfrist öffnet wieder
   if(FOCUS)v.deadline=FOCUS.deadline||null;
+  if(vLrsChoice)v.lrs=true;
   v.sessionSec=0;cur={u,unit:U,ui,h:'V',v,preview:false};save();
   if(!v.submitted&&vOver()){
     if(Object.keys(v.items).length){vSubmit('vdeadline');return}
@@ -1752,11 +1836,11 @@ function startVocab(ui){
   if(v.submitted&&(!vSpaced(U)||vOver())){cardData=v.submitted;view='card';render();window.scrollTo(0,0);return}
   view='vocab';if(!v.cur||v.cur.type==='dayend'||(vSpaced(U)&&v.cur.st&&!v.cur.st.tries&&!v.cur.st.done))vNextTask();else{render();window.scrollTo(0,0)}
 }
-function startVocabPreview(ui){cur={u:{name:'Vorschau',klasse:'–'},unit:UNITS[ui],ui,h:'V',v:vNewState(),preview:true};view='vocab';vNextTask()}
+function startVocabPreview(ui){cur={u:{name:'Vorschau',klasse:'–'},unit:UNITS[ui],ui,h:'V',v:vNewState(),preview:true,lrsPreview:!!$('#prevlrs')?.checked};view='vocab';vNextTask()}
 function vSubmit(status){
   const v=cur.v,s=vStats(v,cur.unit);
   const p={kind:'voc',unit:cur.unit.id,unitLabel:unitLabel(cur.unit),hwTitle:vTitle(cur.unit),h:'V',n:cur.u.name,k:cur.u.klasse,wert:s.pct,sec:v.seconds,lvl:'-',
-    counts:s.c,one:s.one,N:s.N,sp:s.sp,dd:s.dd,dv:s.dv,days:s.days,weak:s.weak.slice(0,10),quick:v.quick,junk:v.junk,tasks:v.n,date:dateStr(),finished:true,status};
+    counts:s.c,one:s.one,N:s.N,sp:s.sp,dd:s.dd,dv:s.dv,days:s.days,weak:s.weak.slice(0,10),quick:v.quick,junk:v.junk,tasks:v.n,date:dateStr(),finished:true,status,lrs:!!v.lrs};
   p.code=sig(p);v.submitted=p;save();cardData=p;view='card';render();window.scrollTo(0,0);
 }
 function renderVocab(){
@@ -1786,14 +1870,18 @@ function dayEndHTML(){
   <p class="q">Dein Stand: ${s.pct} %</p>
   ${left?`<div class="fb"><b>So kommst du weiter:</b> Öffne den Link an einem <b>anderen Tag</b> wieder. Dann fragst du ${left} ${left===1?'Wort':'Wörter'} noch einmal ab – das geht schnell. Damit sind beim nächsten Mal bis zu <b>${next} %</b> möglich.</div>`:'<div class="fb good">Mehr geht nicht – gib jetzt deine Ergebniskarte ab.</div>'}
   <p><button data-act="vsubmit">${v.submitted?'Neue Ergebniskarte abgeben':'Ergebniskarte abgeben'}</button></p>
-  <p><button class="secondary" data-act="next">Trotzdem weiterüben</button></p>`;
+  <p><button class="secondary" data-act="vpause">Für heute aufhören</button></p>
+  <p><button class="secondary" data-act="next">Freiwillig weiterüben</button> <span class="note">– das ist gute Wiederholung, erhöht deinen Stand heute aber nicht mehr.</span></p>`;
 }
+// Für heute ist alles geschafft (alle Wörter sicher, nichts Neues mehr offen)?
+function vDoneToday(){const v=cur.v;if(!vSpaced()||!v)return false;const L=vItems(cur.unit),S=v.items;return L.length>0&&L.every(it=>S[it.id]?.lvl===4)&&!L.some(it=>vConfDue(S[it.id]))}
 function shellV(inner){
   const v=cur.v,s=vStats(v,cur.unit);
   setHeader(unitLabel(cur.unit),cur.preview?'Vorschau – nichts wird gespeichert':CONFIG.title);
   const right=cur.preview?`${s.sp?'<button class="secondary small" data-act="vnextday" style="margin-left:auto">📅 Nächsten Tag simulieren</button>':''}<button class="secondary small" data-act="next" ${s.sp?'':'style="margin-left:auto"'}>Überspringen ⏭</button>`:v.submitted&&!s.sp?'<button class="secondary small" data-act="vcard" style="margin-left:auto">Meine Ergebniskarte</button>':vOver()?'':`<button class="secondary small" data-act="vsubmit" style="margin-left:auto">${v.submitted?'Neu abgeben':'Abgeben'}</button>`;
   app.innerHTML=`<section class="card compact"><div class="row"><strong>${esc(vTitle(cur.unit))}</strong><span class="note">Stand: <b>${s.pct} %</b></span></div><div class="progress"><div style="width:${s.pct}%"></div></div>
   <div class="vdist">${s.sp?s.dv.map((_,k)=>`<span>an ${k+1} ${k?'Tagen':'Tag'}${k===s.dv.length-1?' ⭐':''} <b>${s.dd[k]}</b></span>`).reverse().join(''):`<span>sicher <b>${s.c[4]}</b></span>`}<span>1× ohne Hilfe <b>${s.one}</b></span><span>mit Hilfe <b>${s.c[3]-s.one}</b></span>${[2,1,0].map(i=>`<span>${V_NAMES[i]} <b>${s.c[i]}</b></span>`).join('')}</div><div id="clock" class="clock"></div></section>
+  ${v.cur?.type!=='dayend'&&vDoneToday()?`<div class="fb good" style="margin:0 0 10px"><b>✓ Für heute bist du fertig (${s.pct} %).</b> Du übst gerade freiwillig – das erhöht deinen Stand heute nicht mehr. Für mehr Prozent: an einem <b>anderen Tag</b> kurz weiterüben. <button class="secondary small" data-act="vpause">Für heute aufhören</button></div>`:''}
   <section class="card" id="task">${inner}</section>
   <div class="nav"><button class="secondary small" data-act="${cur.preview?'teacher':'vpause'}">${cur.preview?'← Zur Lehrerseite':'⏸ Pause'}</button>${right}</div>`;
   updateClock();
@@ -1888,14 +1976,16 @@ function renderTeacher(){
   <div class="two"><label>Name<input id="v-n" class="input"></label><label>Klasse<input id="v-k" class="input"></label></div>
   <div class="two"><label>Prozent auf der Karte<input id="v-w" class="input" inputmode="numeric"></label><label>Lernstand<select id="v-l" class="input"><option value="S">🟢 sicher</option><option value="U">🟡 überwiegend sicher</option><option value="B">🟠 braucht noch Übung</option><option value="-">– (nicht fertig / Vokabeltraining)</option></select></label></div>
   <div class="two"><label>Datum und Uhrzeit (z. B. 21.10.2026 14:05)<input id="v-d" class="input"></label><label>Prüfzeichen<input id="v-c" class="input" style="text-transform:uppercase"></label></div>
+  <label class="lrsbox"><input type="checkbox" id="v-lrs"> <span>Auf der Karte steht „LRS-Modus“</span></label>
   <p><button data-act="verify">Prüfen</button></p><div id="v-out"></div></section>
   <section class="card"><h2>Units und Vorschau</h2><p class="note">Hier siehst du, ob jede Unit-Datei fehlerfrei ist. In der Vorschau kannst du jede Hausübung ohne Zeitvorgabe durchklicken – es wird nichts gespeichert.</p>
+  <label class="lrsbox"><input type="checkbox" id="prevlrs"> <span>Vorschau im <b>LRS-Modus</b> (Rechtschreibfehler zählen nicht, Buchstabensalat wird zur Auswahl, Lesetexte mit Vorlese-Knopf)</span></label>
   ${LOAD_ERRORS.length?`<div class="fb bad">${LOAD_ERRORS.map(esc).join('<br>')}</div>`:''}${checks||'<p>Keine Units geladen.</p>'}</section>`;
   restoreDeadlines();checkImages();
 }
 function verify(){
   const [uis,h]=$('#v-hw').value.split(':'),U=UNITS[+uis];
-  const p={unit:U.id,h,n:$('#v-n').value,k:$('#v-k').value.toUpperCase().replace(/\s+/g,''),wert:+$('#v-w').value,lvl:$('#v-l').value,date:$('#v-d').value.trim().replace(/\s+/g,' ')};
+  const p={unit:U.id,h,n:$('#v-n').value,k:$('#v-k').value.toUpperCase().replace(/\s+/g,''),wert:+$('#v-w').value,lvl:$('#v-l').value,date:$('#v-d').value.trim().replace(/\s+/g,' '),lrs:!!$('#v-lrs')?.checked};
   const ok=sig(p)===$('#v-c').value.trim().toUpperCase();
   $('#v-out').innerHTML=ok?'<div class="fb good">✓ Das Prüfzeichen passt – die Karte ist echt.</div>':'<div class="fb bad">✗ Das Prüfzeichen passt nicht. Entweder wurde ein Wert falsch abgetippt oder die Karte wurde verändert.</div>';
 }
@@ -2043,8 +2133,26 @@ function hintText(a,level,r){
 }
 /* „Ich weiß es nicht“: ehrlich statt Unsinn tippen. Zählt als Versuch (nicht „auf Anhieb richtig“, kommt später wieder)
    und springt gleich zu einer Hilfe, die wirklich weiterhilft: Wörter → Anfangsbuchstaben, dann Lösung · Sätze → Satzgerüst, dann Bausteine. */
+/* Silben-Bausteine: antippen, zurücklegen, einmal prüfen.
+   Auf Anhieb aus den Silben gelegt = zählt wie richtig geschrieben (bringt Fortschritt, keine Wiederholung). Falsch = Lösung, Aufgabe kommt wieder. */
+function sylAct(act,i,j){
+  let S,ctx;
+  if(view==='vocab'){S=cur.v.cur?.st?.syl;ctx='v'}else{const a=currentTask();if(a?.t==='coach'){S=coState(a).cur?.syl;ctx='c'}else{S=a?.st?.syl;ctx='t'}}
+  if(!S)return;
+  if(act==='sy-add'){if(!S.picked.includes(i))S.picked.push(i);saveSoon();render();return}
+  if(act==='sy-rem'){S.picked.splice(j,1);saveSoon();render();return}
+  const built=S.picked.map(k=>S.tiles[k].t).join(''),ok=sylNorm(built)===sylNorm(S.goal);
+  if(ctx==='v'){const v=cur.v,st=v.cur.st;st.syl=null;
+    if(ok){st.val=S.goal;st.tries=0;st.level=0;st.sawSol=false;st.wrongs=[];st.hintAt=0;vCheckWrite();if(st.done)st.msg='✓ Mit den Silben geschafft! '+st.msg.replace(/^✓\s*/,'');save();render();return}
+    st.level=3;st.sawSol=true;st.showSol=true;st.val='';st.msgGood=null;st.msg=`Kein Problem – so heißt es: „${S.goal}“. Präge es dir ein und schreib es dann ab. Das Wort kommt bald wieder.`;save();render();focusAnswer();return}
+  if(ctx==='c'){const a=currentTask(),co=coState(a),c=co.cur,Sx=a.steps[co.s];c.syl=null;c.done=true;c.ok=ok;c.first=ok;c.val=S.goal;
+    c.msg=ok?'✓ Mit den Silben geschafft – super!':`Kein Problem – so heißt es richtig: ${quoteEnd(S.goal)} ${Sx.remember?'Merke: '+Sx.remember:''} Gleich kommt eine ähnliche Aufgabe.`;coRecord(a,c);save();render();return}
+  const a=currentTask(),st=a.st;st.syl=null;
+  if(ok){st.val=S.goal;st.tries=0;st.wrongs=[];st.hintAt=0;checkTyped();if(st.done)st.msg='✓ Mit den Silben geschafft – super!';save();render();return}
+  st.level=3;st.showSol=true;st.val='';st.msgGood=null;st.msg=`Kein Problem – so heißt es: „${S.goal}“. Präge es dir ein und schreib es dann ab. Das kommt später noch einmal.`;st.hintAt=Date.now();save();render();focusAnswer();
+}
 function idkTyped(){
-  const d=cur.d,a=currentTask(),st=a?.st;if(!a||!st||st.done||a.control||st.tl)return;
+  const d=cur.d,a=currentTask(),st=a?.st;if(!a||!st||st.done||a.control||st.tl||st.syl)return;
   if(st.hintAt&&Date.now()-st.hintAt<4000){st.msg='Lies zuerst die Hilfe. '+(st.lastHint||'');st.msgGood=false;render();return}
   d.stepSec=0;st.tries=(st.tries||0)+1;st.idk=(st.idk||0)+1;if(st.firstWrong==null)st.firstWrong='–';
   const r={ok:false,hint:null,near:false};
@@ -2052,6 +2160,8 @@ function idkTyped(){
     st.level=Math.min(3,Math.max(2,(st.level||0)+1));st.msgGood=null;st.hintAt=Date.now();
     if(st.level===2){st.frame=true;st.msg='Kein Problem! '+(a.t==='correct'&&a.mark?'Die falschen Wörter sind jetzt markiert.':'Unten siehst du ein Satzgerüst. Ergänze die fehlenden Wörter.')+(a.hint2?' '+a.hint2:'')}
     else{startTiles(a);st.msg='Kein Problem! Baue die Lösung aus den Bausteinen.'}
+  }else if(isLRS()&&!st.sylUsed&&sylEligible(solutionFor(a))){
+    st.sylUsed=true;st.syl=sylMake(solutionFor(a));st.msgGood=null;st.hintAt=Date.now();st.msg='Kein Problem! '+SYL_START;
   }else{
     st.level=Math.min(3,Math.max(2,(st.level||0)+1));st.msgGood=null;st.hintAt=Date.now();
     st.msg='Kein Problem! '+hintText(a,st.level,r);
@@ -2062,11 +2172,12 @@ function idkTyped(){
 function checkTyped(){
   const d=cur.d,a=currentTask(),st=a.st;
   const raw=String(st.val||'').trim();if(!raw||st.done)return;
-  const r=evaluate(a,raw);
+  let r=evaluate(a,raw),lnote='';
+  if(!r.ok&&isLRS()){const F=lrsFix(raw,lrsDict(a));if(F.changes.length){const r2=evaluate(a,F.text);if(r2.ok){r=r2;lnote=lrsNote(F.changes)}}}
   d.stepSec=0;
   if(a.control){
     st.tries=1;if(!r.ok&&isJunk(raw,a.ans||[]))d.junk++;
-    st.final=raw;st.msgGood=r.ok;st.msg=r.ok?'✓ Richtig!':r.near?`Fast – nur ein Buchstabe falsch! Richtig: „${solutionFor(a)}“. In der Lernkontrolle zählt die genaue Schreibweise.`:`Nicht ganz – richtig wäre: „${solutionFor(a)}“`;
+    st.final=raw;st.msgGood=r.ok;st.msg=r.ok?'✓ Richtig!'+lnote:r.near?`Fast – nur ein Buchstabe falsch! Richtig: „${solutionFor(a)}“. In der Lernkontrolle zählt die genaue Schreibweise.`:`Nicht ganz – richtig wäre: „${solutionFor(a)}“`;
     complete(a,r.ok);render();focusAnswer();return;
   }
   // Unsinn zählt nicht als Versuch – so lässt sich die Hilfe nicht „durchklicken“
@@ -2078,7 +2189,7 @@ function checkTyped(){
     st.final=raw;st.showSol=false;
     const first=st.tries===1&&(a.t!=='find'||st.clickOk);
     const capNote=SENT_TYPES.includes(a.t)&&a.caps!==false&&isLadder(a)&&/^[a-z]/.test(raw)?' Tipp: Schreib den Satzanfang groß.':'';
-    st.msg=(first?'✓ Richtig!':'✓ Richtig – diesmal mit Hilfe. Du übst das später noch einmal.')+(r.note?' '+r.note:'')+capNote+(a.t==='find'&&a.why?' '+a.why:'');
+    st.msg=(first?'✓ Richtig!':'✓ Richtig – diesmal mit Hilfe. Du übst das später noch einmal.')+(r.note?' '+r.note:'')+lnote+capNote+(a.t==='find'&&a.why?' '+a.why:'');
     st.msgGood=true;
     complete(a,first);
   }else if(isLadder(a)){
@@ -2089,6 +2200,8 @@ function checkTyped(){
     else if(st.level===2){st.frame=true;st.msg=(r.hint?r.hint+' ':'')+(a.t==='correct'&&a.mark?'Hilfe: Die falschen Wörter sind jetzt markiert.':'Hilfe: Unten siehst du ein Satzgerüst. Ergänze die fehlenden Wörter.')+(a.hint2?' '+a.hint2:'')}
     else{startTiles(a);st.msg='Hilfe: Baue die Lösung aus den Bausteinen.'}
     st.lastHint=st.msg;save();
+  }else if(isLRS()&&!st.sylUsed&&sylEligible(solutionFor(a))){
+    st.sylUsed=true;st.syl=sylMake(solutionFor(a));st.msgGood=false;st.msg='Noch nicht ganz. '+SYL_START;save();
   }else{
     st.level=Math.min(3,(st.level||0)+1);
     st.msg=hintText(a,st.level,r);st.msgGood=false;st.hintAt=Date.now();st.lastHint=st.msg;
@@ -2145,7 +2258,7 @@ function checkCloze(){
   const a=currentTask(),st=a.st;if(st.done)return;
   if(a.gaps.some((g,i)=>st.res?.[i]==null&&String(st.vals[i]??'').trim()===''))return void(st.msg='Fülle zuerst alle Lücken aus.',render());
   st.ct=(st.ct||0)+1;cur.d.stepSec=0;const qk=st.ct===1&&quick(a.key+'-0',3000);
-  st.res=a.gaps.map((g,i)=>{if(st.ct>1&&g.kind==='choice')return st.res[i];const v=String(st.vals[i]??'');return g.kind==='choice'?v===String(g.ans):g.ans.some(x=>canon(x)===canon(v))});
+  st.res=a.gaps.map((g,i)=>{if(st.ct>1&&g.kind==='choice')return st.res[i];const v=String(st.vals[i]??'');return g.kind==='choice'?v===String(g.ans):g.ans.some(x=>canon(x)===canon(v))||(isLRS()&&g.ans.some(x=>canon(x)===canon(lrsFix(v,g.ans).text)))});
   if(st.ct===1){st.firstRes=[...st.res];if(qk&&st.res.some(x=>!x)&&view!=='practice')st.quickWrong=true}
   const n=a.gaps.length,nOk=st.res.filter(Boolean).length,n1=st.firstRes.filter(Boolean).length;
   const why=a.gaps.map((g,i)=>{if(g.kind!=='choice'||st.res[i])return null;const h=errorHint(canon(g.opts[+st.vals[i]]||''),cur.unit);return h?`„${g.right}“: ${h}`:null}).filter(Boolean);
@@ -2201,6 +2314,7 @@ document.addEventListener('click',e=>{
       case'v-check':{if(vst.done||vst.sel==null)return;const sk='v'+v.n+'-'+t.id;if(shownAt[sk]&&Date.now()-shownAt[sk]<1200)v.quick++;
         vst.done=true;vst.ok=vst.sel===t.ans;vAfter(t.id,t.type,vst.ok,false);render();focusAnswer();return}
       case'typed-check':vCheckWrite();return;
+      case'sy-add':case'sy-rem':case'sy-check':sylAct(act,i,j);return;
       case'typed-idk':vIdk();return;
       case'vpause':v.stepSec=0;clockState='';save();view='vpause';render();window.scrollTo(0,0);return;
       case'vcard':cardData=v.submitted;view='card';render();window.scrollTo(0,0);return;
@@ -2230,6 +2344,8 @@ document.addEventListener('click',e=>{
     case'mc-sel':if(!st.done){st.sel=i;saveSoon();render()}return;
     case'mc-check':{if(st.done||st.sel==null)return;const qk=quick(a.key+'-0',CONFIG.quickMs),ok=st.sel===a.ans;if(qk&&!ok&&!a.control&&view!=='practice')st.quickWrong=true;complete(a,ok);render();focusAnswer();return}
     case'rd-sel':{const x=(st.ans[st.qi]??={});if(!x.done){x.sel=i;saveSoon();render()}return}
+    case'rd-say':{const R=cur.unit.readings[a.reading];try{if(speechSynthesis.speaking){speechSynthesis.cancel();return}}catch(e){}say(R.text);return}
+    case'rd-sayq':{const q=a.qs[a.st.qi||0];say(q.q+(q.o?'. '+q.o.join('. '):''));return}
     case'rd-read':if(readPhase(a)==='read'&&cur.d.stepSec>=minReadFor(a)){st.phase='q';cur.d.stepSec=0;save();render();window.scrollTo(0,0)}return;
     case'rd-check':{const x=st.ans[st.qi];if(!x||x.done||x.sel==null)return;const q=a.qs[st.qi];
       x.ok=q.tf!=null?(x.sel===0)===q.tf:x.sel===q.ans;x.done=true;
@@ -2238,6 +2354,7 @@ document.addEventListener('click',e=>{
       const mk=document.getElementById('refmark');if(mk&&!x.ok)mk.scrollIntoView({behavior:'smooth',block:'center'});else focusAnswer();return}
     case'rd-next':if(st.qi<a.qs.length-1){st.qi++;save();render();window.scrollTo({top:document.querySelector('hr')?.offsetTop||0,behavior:'smooth'})}else advance();return;
     case'typed-check':checkTyped();return;
+    case'sy-add':case'sy-rem':case'sy-check':sylAct(act,i,j);return;
     case'typed-idk':idkTyped();return;
     case'co-go':coachGo(a);return;
     case'co-sel':{const c=st.co?.cur;if(c&&!c.done){c.sel=i;saveSoon();render()}return}
