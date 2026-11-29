@@ -28,6 +28,9 @@ registerUnit({
     ["\\btourist information( office| centre| center)?\\b", "tourist office"]
   ],
 
+  // Silbentrennung für die Silben-Bausteine im LRS-Modus – nur Ausnahmen, alles andere trennt das Programm selbst
+  syllables: {somewhere: 'some-where', politely: 'po-lite-ly', square: 'squ-are', guest: 'gu-est', chemist: 'chem-ist', opening: 'o-pen-ing'},
+
   // falsche Bausteine für die Hilfe-Stufe 3 (typische Verwechslungen)
   distract: ['of', 'go', 'at', 'passed', 'before'],
 
