@@ -56,6 +56,11 @@ label{display:block;font-size:.9rem;font-weight:600}
 .keys{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.keys span{background:#fff;border:2px solid #cbb8c9;border-radius:10px;padding:6px 12px;font-weight:700;font-size:1.05rem}
 .coach{display:flex;gap:10px;align-items:flex-start;background:#f4f1ff;border-radius:12px;padding:10px 14px;margin:10px 0}.coach .cav{font-size:1.6rem;line-height:1.2}.coach p{margin:.3em 0}.coach ul{margin:.3em 0;padding-left:1.2em}
 .sylslot{min-height:52px}
+.ccc{text-align:center;background:#fffaf0;border:2px dashed #d7a900;border-radius:14px;padding:14px;margin:10px 0;user-select:none;-webkit-user-select:none}.cccw{font-size:2.1rem;font-weight:800;letter-spacing:.03em;line-height:1.3}.cs0{color:#1f5fa8}.cs1{color:#0f8a6a}
+.ccmp{background:#f6f6fa;border-radius:12px;padding:10px 14px;font-size:1.35rem;margin:10px 0;user-select:none;-webkit-user-select:none}.ccmp>div{margin:4px 0}.cw{font-weight:700;letter-spacing:.06em;white-space:pre-wrap}.ccmp s{color:#c0392b}.miss{color:#fff;background:#d9822b;border-radius:4px;padding:0 2px}
+.vbrk{text-align:center;padding:6px 0}.vbig1{font-size:1.45rem;font-weight:800;margin:6px 0 14px}.vbar{height:16px;background:#ece4ec;border-radius:9px;overflow:hidden;margin:0 6px}.vbar>div{height:100%;background:linear-gradient(90deg,#3fb27f,#1f9a5e);border-radius:9px}
+.vnum{font-size:1.15rem;margin:10px 0 4px}.vgain{display:inline-block;background:#fff3c4;color:#7a5200;border-radius:12px;padding:1px 9px;font-weight:800;margin-left:4px}.vgoal{font-size:1.05rem;color:#1f5fa8;margin-bottom:6px}
+.vbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}.vbtns button{min-width:150px;font-size:1.05rem}
 .kbadge{display:inline-block;vertical-align:middle;font-size:.8rem;font-weight:800;color:#fff;background:#1f5fa8;border-radius:20px;padding:3px 10px;margin-left:6px}
 .saentry{border:1px solid #d8dfe8;border-radius:14px;padding:12px 14px;margin:10px 0;background:#fbfcfe}
 .sanr{display:flex;align-items:center;gap:8px;font-size:1.1rem;font-weight:800}.sanr select{width:auto;margin:0;font-weight:800;font-size:1.1rem;padding:6px 10px}
@@ -222,6 +227,7 @@ const CONFIG = {
     'units/more2_unit3_halloween.js',
     'units/beispiel_neue_aufgabentypen.js'   // Beispiel aller Aufgabentypen – nur Vorschau auf der Lehrerseite
   ],
+  vocabBreak: 10 * 60,     // Vokabeltraining: nach so viel aktiver Zeit am Stück ein Pausen-Vorschlag (das Kind entscheidet)
   minSeconds: 15 * 60,     // Mindest-Lernzeit pro Hausübung (nur aktive Zeit)
   maxSeconds: 20 * 60,     // ab hier fallen offene Wiederholungen weg – nur Pflichtaufgaben bleiben
   capSeconds: 25 * 60,     // Zeitdeckel: ab hier geht es direkt zur Lernkontrolle, restliche Übungen zählen als erledigt
@@ -238,7 +244,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.9'
+  version: '10.10'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -531,13 +537,13 @@ function sylMake(answer,U,whole){
 const sylNorm=x=>String(x).toLowerCase().replace(/[’´`]/g,"'").replace(/[^a-zäöüß']/g,'');
 function sylBlock(S){
   const built=S.picked.map(i=>S.tiles[i].t+(S.tiles[i].sp?' ':'')).join('');
-  return`<p class="note">Tippe die Silben in der richtigen Reihenfolge an. Tippst du oben eine Silbe an, kommt sie zurück. <b>Achtung:</b> Ein Baustein gehört nicht dazu. Du hast <b>einen</b> Versuch.</p>
+  return`<p class="note">Tippe die Silben der Reihe nach an. ⚠ Ein Baustein gehört nicht dazu.</p>
   <div class="slot sylslot">${S.picked.length?S.picked.map((i,j)=>`<button class="tile" data-act="sy-rem" data-j="${j}">${esc(S.tiles[i].t)}</button>`).join(''):'<span class="note">Hier entsteht dein Wort.</span>'}</div>
   ${built?`<p class="q" style="text-align:center;letter-spacing:.02em">${esc(built)}</p>`:''}
   <div class="tiles">${S.order.filter(i=>!S.picked.includes(i)).map(i=>`<button class="tile" data-act="sy-add" data-i="${i}">${esc(S.tiles[i].t)}</button>`).join('')}</div>
   <p><button data-act="sy-check" ${S.picked.length?'':'disabled'}>Wort prüfen</button></p>`;
 }
-const SYL_START='Lege das Wort aus den Silben-Bausteinen – so geht es leichter.';
+const SYL_START='Leg das Wort aus den Silben:';
 const lrsNote=ch=>ch.length?` ✏️ Richtig geschrieben: ${ch.map(([a,b])=>`${a} → ${b}`).join(', ')}.`:'';
 // Wörter, die in einer Aufgabe erwartet werden
 function lrsDict(a,U){U=U||cur.unit;const L=[...(a.ans||[]),...(a.fix||[]),a.model||'',...(a.keys||[]),...(a.easy?[a.easy.model]:[])];
@@ -977,7 +983,7 @@ function updateClock(){
     if(clockState==='idle'){txt='⏸ Uhr pausiert – tippe oder scrolle, um weiterzumachen.';cls+=' paused'}
     else if(clockState==='cap'){txt='⏸ Uhr angehalten – beantworte zuerst diese Aufgabe.';cls+=' paused'}
     else if(clockState==='capdone'){txt='⏸ Uhr angehalten – tippe auf „Weiter“.';cls+=' paused'}
-    else if(v.sessionSec>=CONFIG.minSeconds){txt=`⏱ Übungszeit ${fmt(v.seconds)} · Super, für heute reicht’s! Morgen weiterüben hilft beim Merken.`;cls+=' reached'}
+    else if(v.sessionSec>=CONFIG.vocabBreak){txt=`⏱ Übungszeit ${fmt(v.seconds)} · 💪 Super geübt!`;cls+=' reached'}
     else txt=`⏱ Übungszeit ${fmt(v.seconds)}`;
     const w=v.submitted?'':dlWarn(v.deadline);if(w){txt=w+txt;cls='clock paused'}
     el.textContent=txt;el.className=cls;return;
@@ -1632,7 +1638,7 @@ function renderHome(){
   ${knownUsers()}
   <p class="note">Nicht du? Trag deinen eigenen Namen und deine Klasse ein, bevor du startest. Mach die Aufgabe auf <b>demselben Gerät</b> fertig – auf einem anderen Gerät beginnst du von vorn.</p>
   <div id="hwlist"></div>
-  ${isV?`<p class="note">So funktioniert’s: Ziel ist, dass du <b>alle Wörter sicher schreiben</b> kannst. Jedes Wort lernst du in Stufen: erkennen → im Satz verwenden → mit Hilfe schreiben → ohne Hilfe schreiben. Wörter, die noch nicht sitzen, kommen immer wieder. ${vSpaced(UNITS[FOCUS.ui])?`<b>Wichtig:</b> Ein Wort zählt erst voll, wenn du es an <b>${vDayVal(UNITS[FOCUS.ui]).length} verschiedenen Tagen</b> gewusst hast (${vDayVal(UNITS[FOCUS.ui]).map((x,k)=>`${k+1} ${k?'Tage':'Tag'} = ${x} %`).join(', ')}). Fang also früh an und übe an mehreren Tagen – auch kurz. Du kannst mehrmals abgeben; es zählt deine neueste Karte.`:'Es gibt keine Mindestzeit – übe am besten öfter kurz.'} Mit <b>⏸ Pause</b> hörst du auf und machst später über denselben Link weiter. Wenn du fertig bist, tippe auf <b>Abgeben</b>, mach einen Screenshot von der Karte und lade ihn in edhu hoch.</p></section>`:`<p class="note">So funktioniert’s: <b>Ziel sind 100 %</b> – die bekommst du, wenn du alle Aufgaben und am Ende die kurze Lernkontrolle machst. Fehler kosten keine Prozente. Das dauert etwa ${Math.round(CONFIG.minSeconds/60)}–20 Minuten. Bist du schneller als ${Math.round(CONFIG.minSeconds/60)} Minuten, kommen Zusatzaufgaben; nach spätestens ${Math.round(CONFIG.capSeconds/60)} Minuten geht es direkt zur Lernkontrolle. Mit <b>⏸ Pause</b> hörst du auf und machst später über denselben Link weiter – das ist <b>keine</b> Abgabe. Am Ende bekommst du eine <b>Ergebniskarte</b>: Mach davon einen Screenshot und lade ihn in edhu hoch.</p></section>`}`;
+  ${isV?`<p class="note">So funktioniert’s: Ziel ist, dass du <b>alle Wörter sicher schreiben</b> kannst. Jedes Wort lernst du in Stufen: erkennen → im Satz verwenden → mit Hilfe schreiben → ohne Hilfe schreiben. Wörter, die noch nicht sitzen, kommen immer wieder. ${vSpaced(UNITS[FOCUS.ui])?`<b>Wichtig:</b> Ein Wort zählt erst voll, wenn du es an <b>${vDayVal(UNITS[FOCUS.ui]).length} verschiedenen Tagen</b> gewusst hast (${vDayVal(UNITS[FOCUS.ui]).map((x,k)=>`${k+1} ${k?'Tage':'Tag'} = ${x} %`).join(', ')}). <b>Tipp: jeden Tag 10 Minuten.</b> Du kannst mehrmals abgeben; es zählt deine neueste Karte.`:'Es gibt keine Mindestzeit – übe am besten öfter kurz.'} Mit <b>⏸ Pause</b> hörst du auf und machst später über denselben Link weiter. Wenn du fertig bist, tippe auf <b>Abgeben</b>, mach einen Screenshot von der Karte und lade ihn in edhu hoch.</p></section>`:`<p class="note">So funktioniert’s: <b>Ziel sind 100 %</b> – die bekommst du, wenn du alle Aufgaben und am Ende die kurze Lernkontrolle machst. Fehler kosten keine Prozente. Das dauert etwa ${Math.round(CONFIG.minSeconds/60)}–20 Minuten. Bist du schneller als ${Math.round(CONFIG.minSeconds/60)} Minuten, kommen Zusatzaufgaben; nach spätestens ${Math.round(CONFIG.capSeconds/60)} Minuten geht es direkt zur Lernkontrolle. Mit <b>⏸ Pause</b> hörst du auf und machst später über denselben Link weiter – das ist <b>keine</b> Abgabe. Am Ende bekommst du eine <b>Ergebniskarte</b>: Mach davon einen Screenshot und lade ihn in edhu hoch.</p></section>`}`;
   renderHWList();
 }
 // Wer hat auf diesem Gerät schon begonnen? → „Weitermachen als …“ (verhindert Neustart wegen anders geschriebenem Namen)
@@ -1870,7 +1876,12 @@ function vPick(){
     // alles für heute geschafft → einmal pro Tag Bescheid sagen
     if(!fresh.length&&intro.length&&intro.every(it=>S[it.id].lvl===4)&&v.dayEnd!==dayKey())return{type:'dayend',id:null};
   }
-  if(fresh.length&&learning.length<4)return introduce();   // höchstens 4 Wörter gleichzeitig in der Lernphase
+  // Viele Fehler zuletzt? Dann kleinere Portion (höchstens 3 Wörter in Arbeit) und nach zwei Fehlern hintereinander ein Wort, das schon sitzt (Erfolgserlebnis).
+  const hard=vStruggle(v),inWork=intro.filter(it=>S[it.id].lvl<4).length;
+  const r2=(v.recent||[]).slice(-2);
+  if(hard&&r2.length===2&&!r2[0]&&!r2[1]){const known=intro.filter(it=>S[it.id].lvl===4&&it.id!==v.lastId&&!vConfDue(S[it.id]));
+    if(known.length){v.lastFail=false;const it=known.sort((a,b)=>S[a.id].due-S[b.id].due)[0];return{type:'write',id:it.id,known:true}}}
+  if(fresh.length&&learning.length<4&&(!hard||inWork<3))return introduce();   // höchstens 4 Wörter gleichzeitig in der Lernphase
   let pool=due.filter(it=>S[it.id].lvl<4);if(!pool.length)pool=due;
   if(!pool.length)pool=intro.filter(it=>it.id!==v.lastId&&S[it.id].lvl<4).sort((a,b)=>S[a.id].due-S[b.id].due).slice(0,3);
   if(!pool.length&&fresh.length)return introduce();
@@ -1881,6 +1892,7 @@ function vPick(){
   const it=cand[Math.floor(Math.random()*cand.length)],l=S[it.id].lvl;
   return{type:l===0?'rec':l===1?'ctx':'write',id:it.id};
 }
+const vStruggle=v=>{const r=v.recent||[];return r.length>=6&&r.filter(x=>!x).length/r.length>=.35};
 function vMake(t){
   const U=cur.unit,all=vItems(U),it=all.find(x=>x.id===t.id);t.st={};if(t.type==='dayend')return t;
   if(t.type==='rec'){
@@ -1897,12 +1909,15 @@ function vMake(t){
   return t;
 }
 function vNextTask(){
-  const v=cur.v;v.lastId=v.cur?.id||v.lastId;v.cur=vMake(vPick());v.stepSec=0;clockState='';
+  const v=cur.v;v.lastId=v.cur?.id||v.lastId;
+  if(v.sessionSec>=(v.brkAt||CONFIG.vocabBreak)&&!vDoneToday()&&v.cur?.type!=='brk'){v.cur={type:'brk',id:null,st:{}};v.stepSec=0;clockState='';save();render();window.scrollTo(0,0);return}
+  v.cur=vMake(vPick());v.stepSec=0;clockState='';
   save();render();window.scrollTo(0,0);
 }
 function vAfter(id,type,ok,help){
   const v=cur.v,S=v.items[id];v.n++;v.stepSec=0;
-  const sp=vSpaced(),today=dayKey();let ev=null;
+  const sp=vSpaced(),today=dayKey();let ev=null;const was4=S.lvl===4;
+  const good=!!(ok&&!help);v.recent=(v.recent||[]).concat(good).slice(-12);v.lastFail=!good;
   if(sp){v.days??=[];if(!v.days.includes(today))v.days.push(today)}
   if(type==='rec'){if(ok)S.lvl=Math.max(S.lvl,1);S.due=v.n+(ok?2:1)}
   if(type==='ctx'){if(ok)S.lvl=Math.max(S.lvl,2);else S.lvl=Math.min(S.lvl,1);S.due=v.n+(ok?3:2)}
@@ -1915,8 +1930,8 @@ function vAfter(id,type,ok,help){
         else if(S.cday!==today&&(S.conf||0)<vMaxConf()){S.conf=(S.conf||0)+1;S.cday=today;ev='conf'}   // an einem weiteren Tag gewusst (oder am selben Tag neu gelernt)
       }
       S.due=v.n+(S.lvl>=4?20:sp?9:6)+Math.floor(Math.random()*3);
-    }else if(help==='sol'){S.wins=0;S.lvl=S.lvl>=3?3:S.lvl;S.due=v.n+2}   // Lösung abgeschrieben → kein Aufstieg, kommt bald wieder
-    else{S.wins=0;S.lvl=3;S.due=v.n+3}
+    }else if(help==='sol'){S.wins=was4?1:0;S.lvl=S.lvl>=3?3:S.lvl;S.due=v.n+2}   // Lösung abgeschrieben → kein Aufstieg, kommt bald wieder
+    else{S.wins=was4?1:0;S.lvl=3;S.due=v.n+3}   // ein schon sicheres Wort vergessen: kostet nur einen der zwei Treffer
   }
   save();return ev;
 }
@@ -1940,15 +1955,31 @@ function vHint(it,c,level,U){
   if(level===1)return pre+`Tipp: Es beginnt mit „${w[0]}“`+(w.includes(' ')?` (${w.split(' ').length} Wörter).`:` und hat ${w.replace(/'/g,'').length} Buchstaben${w.includes("'")?' und einen Apostroph':''}.`);
   return pre+`Tipp: Es beginnt mit „${w.slice(0,Math.min(3,Math.max(1,w.length-1)))}…“.`;
 }
-// Vokabeltraining – „Ich weiß es nicht“: nächste Hilfe (Anfangsbuchstabe → mehr Buchstaben → Lösung zum Einprägen)
+/* Vokabeltraining – Hilfen (ab 10.10), gleich für alle Kinder:
+   Silben-Bausteine (ohne LRS: zählt „mit Hilfe“) → ansehen – zudecken – schreiben – vergleichen (zählt „mit Hilfe“, echte Lernstufe statt Abschreiben).
+   Erst nach drei Runden ohne Erfolg wird die Lösung zum Abschreiben gezeigt. */
+function vStartSyl(st,it,U,pre){st.sylUsed=true;st.syl=sylMake(it.verb?it.forms.join(' '):it.en,U,it.verb?{fake:(it.wrong||[]).find(w=>!it.forms.includes(w)&&/ed$/.test(w))||(it.wrong||[]).find(w=>!it.forms.includes(w))}:null);
+  st.msgGood=null;st.msg=(pre?pre+' ':'')+SYL_START;st.hintAt=Date.now();save()}
+function vStartCCC(st,pre){st.syl=null;st.showSol=false;st.val='';st.ccc={ph:'look',n:(st.ccc?.n||0)+1,at:Date.now()};st.msgGood=null;st.msg=(pre?pre+' ':'')+'Merk dir das Wort.';st.hintAt=Date.now();save()}
+function cccWord(text,U){let k=0;return String(text).split(' ').map(w=>sylOf(w,U).map(p=>`<span class="cs${(k++)%2}">${esc(p)}</span>`).join('')).join(' ')}
+function lcsMark(a,b){const x=[...a],y=[...b],m=x.length,n=y.length,eq=(p,q)=>p.toLowerCase()===q.toLowerCase(),D=Array.from({length:m+1},()=>new Array(n+1).fill(0));
+  for(let i=m-1;i>=0;i--)for(let j=n-1;j>=0;j--)D[i][j]=eq(x[i],y[j])?D[i+1][j+1]+1:Math.max(D[i+1][j],D[i][j+1]);
+  let i=0,j=0,A='',B='';while(i<m&&j<n){if(eq(x[i],y[j])){A+=esc(x[i]);B+=esc(y[j]);i++;j++}else if(D[i+1][j]>=D[i][j+1]){A+=`<s>${esc(x[i])}</s>`;i++}else{B+=`<b class="miss">${esc(y[j])}</b>`;j++}}
+  while(i<m){A+=`<s>${esc(x[i])}</s>`;i++}while(j<n){B+=`<b class="miss">${esc(y[j])}</b>`;j++}return[A,B]}
+function cccHTML(it,st,U){const c=st.ccc,w=it.verb?it.forms.join(' '):it.show;
+  if(c.ph==='look')return`${fbox(st.msg,st.msgGood)}<div class="ccc"><div class="cccw">${cccWord(w,U)}</div><div class="note">= ${esc(it.de)}</div></div>
+    <p><button data-act="v-ccc-hide">🙈 Gemerkt – zudecken</button></p>`;
+  if(c.ph==='cmp'){const [A,B]=lcsMark(c.last,w);return`${fbox(st.msg,st.msgGood)}<div class="ccmp"><div><span class="note">Du:</span> <span class="cw">${A}</span></div><div><span class="note">Richtig:</span> <span class="cw">${B}</span></div></div>
+    <p><button data-act="v-ccc-again">👀 Nochmal ansehen</button></p>`}
+  return'';
+}
+// Vokabeltraining – „Ich weiß es nicht“: Silben-Bausteine → ansehen – zudecken – schreiben
 function vIdk(){
   const v=cur.v,t=v.cur,st=t?.st,U=cur.unit;if(!st||st.done||st.syl)return;const it=vItem(t.id);
-  if(isLRS()&&!st.sylUsed){v.stepSec=0;st.sylUsed=true;st.tries=(st.tries||0)+1;st.syl=sylMake(it.verb?it.forms.join(' '):it.en,U,it.verb?{fake:(it.wrong||[]).find(w=>!it.forms.includes(w)&&/ed$/.test(w))||(it.wrong||[]).find(w=>!it.forms.includes(w))}:null);st.msgGood=null;st.msg='Kein Problem! '+SYL_START;st.hintAt=Date.now();save();render();return}
-  if(st.hintAt&&Date.now()-st.hintAt<4000){st.msg='Lies zuerst die Hilfe. '+(st.lastHint||'');st.msgGood=false;render();return}
-  v.stepSec=0;st.tries=(st.tries||0)+1;st.level=Math.min(3,(st.level||0)+1);st.msgGood=null;if(st.level>=3)st.sawSol=true;
-  st.msg='Kein Problem! '+vHint(it,'',st.level,U);st.hintAt=Date.now();st.lastHint=st.msg;
-  if(st.level>=3){st.showSol=true;st.val=''}
-  save();render();focusAnswer();
+  if(st.hintAt&&Date.now()-st.hintAt<4000&&!st.ccc){if(!/^Lies zuerst/.test(st.msg||''))st.msg='Lies zuerst die Hilfe. '+(st.msg||'');st.msgGood=false;render();return}
+  v.stepSec=0;st.tries=(st.tries||0)+1;
+  if(!st.sylUsed){vStartSyl(st,it,U,'Kein Problem!');render();return}
+  vStartCCC(st,'Kein Problem!');render();
 }
 function vCheckWrite(){
   const v=cur.v,t=v.cur,st=t.st,U=cur.unit,it=vItem(t.id);
@@ -1957,21 +1988,23 @@ function vCheckWrite(){
   if(!answers.includes(c)&&isLRS()){const F=lrsFix(raw,[it.en,...(it.alt||[]),...(it.forms||[])],U),fc=canonV(F.text,U);if(F.changes.length&&answers.includes(fc)){c=fc;lnote=lrsNote(F.changes)}}
   v.stepSec=0;
   if(!answers.includes(c)&&isJunk(raw,[it.en,...(it.alt||[])])){v.junk++;st.msgGood=false;st.msg='Unsinn-Eingaben zählen nicht als Versuch. Tippe, was du glaubst – oder tippe auf „Ich weiß es nicht“, dann bekommst du eine Hilfe.';save();render();focusAnswer();return}
-  if(!answers.includes(c)){const soft=softReject(st,c);if(soft){st.msg=soft;st.msgGood=false;save();render();focusAnswer();return}}
+  if(!answers.includes(c)&&!st.ccc){const soft=softReject(st,c);if(soft){st.msg=soft;st.msgGood=false;save();render();focusAnswer();return}}   // beim Schreiben aus dem Gedächtnis kein Wartezwang
   st.tries=(st.tries||0)+1;
   if(answers.includes(c)){
-    const help=st.sawSol?'sol':st.tries>1;st.done=true;st.msgGood=true;st.showSol=false;
+    const help=st.sawSol?'sol':(st.tries>1||!!st.sylHelp||!!st.ccc);st.done=true;st.msgGood=true;st.showSol=false;
     const ev=vAfter(it.id,'write',true,help);
     const S=v.items[it.id];
-    st.msg=ev==='first'?`✓ Richtig! „${it.show}“ sitzt für heute (${vDayVal()[0]} %). An einem anderen Tag fragst du es noch einmal ab.`:ev==='conf'?(S.conf>=vMaxConf()?`✓ Noch gewusst! „${it.show}“ hast du jetzt an ${S.conf+1} Tagen gewusst – 100 % ⭐`:`✓ Noch gewusst! „${it.show}“ hast du jetzt an ${S.conf+1} Tagen gewusst (${vDayVal()[S.conf]} %).`):help==='sol'?`✓ Richtig abgeschrieben. „${it.show}“ kommt gleich noch einmal – dann schaffst du es selbst.`:help?`✓ Richtig – diesmal mit Hilfe. „${it.show}“ kommt bald noch einmal.`:S.lvl===4?`✓ Richtig! „${it.show}“ sitzt jetzt sicher. ⭐`:'✓ Richtig, ohne Hilfe! Noch einmal so, dann sitzt das Wort sicher.';
+    st.msg=ev==='first'?`✓ Richtig! „${it.show}“ sitzt für heute (${vDayVal()[0]} %). An einem anderen Tag fragst du es noch einmal ab.`:ev==='conf'?(S.conf>=vMaxConf()?`✓ Noch gewusst! „${it.show}“ hast du jetzt an ${S.conf+1} Tagen gewusst – 100 % ⭐`:`✓ Noch gewusst! „${it.show}“ hast du jetzt an ${S.conf+1} Tagen gewusst (${vDayVal()[S.conf]} %).`):help==='sol'?`✓ Richtig abgeschrieben. „${it.show}“ kommt gleich noch einmal – dann schaffst du es selbst.`:st.ccc?`✓ Super – aus dem Gedächtnis!`:t.known&&S.lvl===4?`✓ Richtig – das kannst du schon! ⭐`:help?`✓ Richtig – diesmal mit Hilfe. „${it.show}“ kommt bald noch einmal.`:S.lvl===4?`✓ Richtig! „${it.show}“ sitzt jetzt sicher. ⭐`:'✓ Richtig, ohne Hilfe! Noch einmal so, dann sitzt das Wort sicher.';
     st.msg+=lnote;
-  }else if(isLRS()&&!st.sylUsed){
-    st.sylUsed=true;st.syl=sylMake(it.verb?it.forms.join(' '):it.en,U,it.verb?{fake:(it.wrong||[]).find(w=>!it.forms.includes(w)&&/ed$/.test(w))||(it.wrong||[]).find(w=>!it.forms.includes(w))}:null);st.msgGood=false;st.msg='Noch nicht ganz. '+SYL_START;save();
+  }else if(st.ccc){   // aus dem Gedächtnis geschrieben, aber noch nicht richtig → nebeneinander vergleichen
+    st.ccc.ph='cmp';st.ccc.last=raw;st.msgGood=false;st.msg=(lev(c,canonV(it.verb?it.forms.join(' '):it.en,U))<=2?'Fast! ':'')+'Schau, was anders ist:';st.val='';save();
   }else{
-    st.level=Math.min(3,(st.level||0)+1);st.msgGood=false;if(st.level>=3)st.sawSol=true;
-    st.msg=vHint(it,c,st.level,U);st.hintAt=Date.now();st.lastHint=st.msg;
-    if(st.level>=3){st.showSol=true;st.val=''}
-    save();
+    // Hilfe-Leiter im Vokabeltraining: (Falle/fast richtig → noch ein Versuch) → Silben-Bausteine → ansehen – zudecken – schreiben – vergleichen
+    const trap=it.trap&&Object.entries(it.trap).find(([k])=>canonV(k,U)===c);
+    const near=!it.verb&&[it.en,...(it.alt||[])].some(x=>{const cx=canonV(x,U);return cx.length>=4&&lev(c,cx)<=1});
+    if((trap||near)&&!st.nearOnce){st.nearOnce=true;st.msgGood=false;st.msg=trap?trap[1]:'Fast! Ein Buchstabe stimmt nicht.';st.hintAt=Date.now();save()}
+    else if(!st.sylUsed){vStartSyl(st,it,U,('Noch nicht ganz. '+(it.verb?vHint(it,c,0,U).replace(/Tipp:.*$/,''):'')).trim())}
+    else vStartCCC(st,'Noch nicht ganz.');
   }
   render();focusAnswer();
 }
@@ -1995,7 +2028,7 @@ function startVocab(ui){
   if(v.late&&FOCUS?.deadline&&FOCUS.deadline>Date.now()){v.late=null;if(v.submitted?.status==='vlate')v.submitted=null}   // Nachfrist = pünktlich
   if(FOCUS)v.deadline=FOCUS.deadline||null;
   if(vLrsChoice)v.lrs=true;
-  v.sessionSec=0;cur={u,unit:U,ui,h:'V',v,preview:false};save();
+  v.sessionSec=0;v.brkAt=null;cur={u,unit:U,ui,h:'V',v,preview:false};v.sessStart=vStats(v,U).c[4];save();
   if(!v.submitted&&vOver()){
     if(Object.keys(v.items).length){vSubmit(vCloseStatus());return}
     if(!v.late&&lateOpen(U,u)){v.late={f:0,at:Date.now()};save();alert(`Die Abgabefrist ist abgelaufen. Du kannst nacharbeiten (${lateUntilText(U,u)}) – was du jetzt schaffst, zählt zur Hälfte.`)}
@@ -2015,6 +2048,7 @@ function vSubmit(status){
 function renderVocab(){
   const v=cur.v,t=v.cur;
   if(t.type==='dayend')return shellV(dayEndHTML());
+  if(t.type==='brk')return shellV(brkHTML());
   const it=vItem(t.id),st=t.st;
   const sk='v'+v.n+'-'+t.id;if(!shownAt[sk])shownAt[sk]=Date.now();
   let h='';
@@ -2028,9 +2062,22 @@ function renderVocab(){
     const fbText=st.done?(st.ok?'✓ Richtig! ':`Nicht ganz – richtig ist: „${t.opts[t.ans]}“. `)+(t.type==='rec'?`${it.show} = ${it.de}`:''):'';
     h=q+`<div class="choices">${opts}</div>`+(st.done?fbox(fbText,st.ok)+nextBtn():`<button data-act="v-check" ${st.sel==null?'disabled':''}>Antwort bestätigen</button>`);
   }else{
-    h=(t.mode==='pic'?`<h2>Was ist das? Schreibe das englische Wort.</h2><img class="vimg" src="${esc(imgSrc(it.img))}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><p class="q vbig" style="display:none">${esc(it.de)}</p>`:`<h2>${t.confirm?'Weißt du es noch? Schreibe auf Englisch':'Schreibe auf Englisch'}</h2><p class="q vbig">${esc(it.de)}</p>`)+`${it.verb?'<p class="note">Schreibe alle drei Formen hintereinander, mit Leerzeichen dazwischen.</p>':''}`+typedBlock({t:'gap',st,ans:[it.show]});
+    if(st.ccc&&!st.done&&st.ccc.ph!=='write'){shellV(`<h2>${st.ccc.ph==='look'?'Ansehen – merken':'Vergleichen'}</h2>`+cccHTML(it,st,cur.unit));return}
+    if(st.ccc&&!st.done){shellV(`<h2>Jetzt aus dem Gedächtnis</h2><p class="q vbig">${esc(it.de)}</p>`+typedBlock({t:'gap',st,ans:[it.show]}));return}
+    h=(t.known?'<p class="note">⭐ Ein Wort, das du schon kannst:</p>':'')+(t.mode==='pic'?`<h2>Was ist das? Schreibe das englische Wort.</h2><img class="vimg" src="${esc(imgSrc(it.img))}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><p class="q vbig" style="display:none">${esc(it.de)}</p>`:`<h2>${t.confirm?'Weißt du es noch? Schreibe auf Englisch':'Schreibe auf Englisch'}</h2><p class="q vbig">${esc(it.de)}</p>`)+`${it.verb?'<p class="note">Schreibe alle drei Formen hintereinander, mit Leerzeichen dazwischen.</p>':''}`+typedBlock({t:'gap',st,ans:[it.show]});
   }
   shellV(h);
+}
+// Pausen-Vorschlag nach CONFIG.vocabBreak Sekunden am Stück: kurz, motivierend, ohne Textwand – Fortschritt + nächstes kleines Ziel
+function brkHTML(){
+  const v=cur.v,s=vStats(v,cur.unit),sure=s.c[4],N=s.N,gain=Math.max(0,sure-(v.sessStart??sure));
+  const goal=[.25,.5,.75,1].map(f=>Math.ceil(N*f)).find(g=>g>sure),left=goal?goal-sure:0;
+  const lab=goal===N?'bis zu allen Wörtern':goal===Math.ceil(N*.5)?'bis zur Hälfte':goal===Math.ceil(N*.75)?'bis zu drei Vierteln':'bis zu einem Viertel';
+  return`<div class="vbrk"><div class="vbig1">🎉 ${Math.round(v.sessionSec/60)} Minuten geschafft!</div>
+  <div class="vbar"><div style="width:${Math.round(100*sure/Math.max(1,N))}%"></div></div>
+  <div class="vnum"><b>${sure}</b> von ${N} Wörtern sicher${gain?` <span class="vgain">+${gain} ⭐</span>`:''}</div>
+  ${goal?`<div class="vgoal">Noch <b>${left}</b> ${lab}!</div>`:''}
+  <p class="vbtns"><button data-act="v-brk-go">💪 Weiter</button><button class="secondary" data-act="vpause">✋ Schluss für heute</button></p></div>`;
 }
 function dayEndHTML(){
   const v=cur.v,s=vStats(v,cur.unit),D=s.dv,top=D.length-1,left=s.dd.slice(0,top).reduce((a,x)=>a+x,0);
@@ -2389,8 +2436,9 @@ function sylAct(act,i,j){
   if(act==='sy-rem'){S.picked.splice(j,1);saveSoon();render();return}
   const built=S.picked.map(k=>S.tiles[k].t).join(''),ok=sylNorm(built)===sylNorm(S.goal);
   if(ctx==='v'){const v=cur.v,st=v.cur.st;st.syl=null;
-    if(ok){st.val=S.goal;st.tries=0;st.level=0;st.sawSol=false;st.wrongs=[];st.hintAt=0;vCheckWrite();if(st.done)st.msg='✓ Mit den Silben geschafft! '+st.msg.replace(/^✓\s*/,'');save();render();return}
-    st.level=3;st.sawSol=true;st.showSol=true;st.val='';st.msgGood=null;st.msg=`Kein Problem – so heißt es: „${S.goal}“. Präge es dir ein und schreib es dann ab. Das Wort kommt bald wieder.`;save();render();focusAnswer();return}
+    if(ok){const lrs=isLRS();st.val=S.goal;st.tries=0;st.level=0;st.sawSol=false;st.wrongs=[];st.hintAt=0;if(!lrs)st.sylHelp=true;vCheckWrite();
+      if(st.done)st.msg=lrs?'✓ Mit den Silben geschafft! '+st.msg.replace(/^✓\s*/,''):'✓ Super – mit den Silben geschafft!';save();render();return}
+    vStartCCC(st,'Nicht ganz.');render();return}
   if(ctx==='c'){const a=currentTask(),co=coState(a),c=co.cur,Sx=a.steps[co.s];c.syl=null;c.done=true;c.ok=ok;c.first=ok;c.val=S.goal;
     c.msg=ok?'✓ Mit den Silben geschafft – super!':`Kein Problem – so heißt es richtig: ${quoteEnd(S.goal)} ${Sx.remember?'Merke: '+Sx.remember:''} Gleich kommt eine ähnliche Aufgabe.`;coRecord(a,c);save();render();return}
   const a=currentTask(),st=a.st;st.syl=null;
@@ -2567,6 +2615,9 @@ document.addEventListener('click',e=>{
       case'typed-check':vCheckWrite();return;
       case'sy-add':case'sy-rem':case'sy-check':sylAct(act,i,j);return;
       case'typed-idk':vIdk();return;
+      case'v-ccc-hide':if(vst?.ccc&&vst.ccc.ph==='look'){vst.ccc.ph='write';vst.msgGood=null;vst.msg='';v.stepSec=0;save();render();focusAnswer()}return;
+      case'v-ccc-again':if(vst?.ccc){if(vst.ccc.n>=3){vst.ccc=null;vst.sawSol=true;vst.showSol=true;vst.val='';vst.msgGood=null;vst.msg='Kein Problem – schreib es ab.';save();render();focusAnswer()}else{vStartCCC(vst,'');render()}}return;
+      case'v-brk-go':v.brkAt=v.sessionSec+CONFIG.vocabBreak;vNextTask();return;
       case'vpause':v.stepSec=0;clockState='';save();view='vpause';render();window.scrollTo(0,0);return;
       case'late-start':lateStart();return;
       case'vcard':cardData=v.submitted;view='card';render();window.scrollTo(0,0);return;
