@@ -65,7 +65,24 @@ Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraf
 
 **Nachüben:** Unter der Ergebniskarte können die Kinder die Wörter und Regeln nachüben, die noch unsicher waren – bis sie „beherrscht“ sind (zweimal ohne Hilfe richtig). Das ist nur für die Kinder, die abgegebene Karte ändert sich dabei nicht.
 
-Nach Fristende kann niemand mehr starten oder weitermachen, die eigene Ergebniskarte bleibt aber abrufbar. Hinweis: Die Frist wird mit der Uhr des Geräts geprüft. Datum und Uhrzeit auf der Karte sind durch das Prüfzeichen geschützt – eine verspätete Abgabe ist also sichtbar.
+**Nach Fristende – Nacharbeiten (ab Version 10.7):** Ist die Frist abgelaufen, sehen die Kinder ihre Ergebniskarte (mit „Frist abgelaufen“) und darunter den Knopf **„Jetzt nacharbeiten“**. Sie machen dort weiter, wo sie waren – der bisherige Fortschritt bleibt. Was nach Fristende dazukommt, **zählt zur Hälfte**: Wertung = Stand bei Fristende + (neuer Stand − Stand bei Fristende) ÷ 2. Beispiel: 73 % bei Fristende, danach 100 % → **Wertung 87 %**. Gilt für HÜs und Vokabeltraining; wer noch gar nicht begonnen hatte, startet mit 0 % bei Fristende.
+- Die neue Karte heißt „↻ Nachgearbeitet“ (bzw. „↻ Vokabeln nachgearbeitet“) und zeigt groß die Wertung, darunter „Bei Fristende X % · nach dem Nacharbeiten Y %“. Beide Werte sind durch das Prüfzeichen geschützt (Lehrerseite: Felder „bei Fristende“/„nach Nacharbeiten“ ausfüllen).
+- Abgabe der nachgearbeiteten Karte: Screenshot **über Teams an Herrn Wallner** (Text in `CONFIG.lateSend`).
+- **Schluss fürs Nacharbeiten (ab 10.8): 1 Tag vor der Schularbeit, 20:00 Uhr.** Den Schularbeitstermin trägst du auf der **Lehrerseite** bei jeder Unit ein (Feld „📝 Schularbeit am“, oben in der Unit, über den HÜ-Links). Der Termin kommt – wie die Frist – signiert in alle Links dieser Unit; darunter steht, bis wann Nacharbeiten möglich ist. Die Seite merkt sich den Termin. Danach Links neu kopieren und in edhu ersetzen.
+  - Das Gerät des Kindes merkt sich den Termin beim Öffnen eines solchen Links – für diese Unit und für **alle älteren Units, die noch keinen Termin haben** (die Schularbeit umfasst auch den Stoff davor). Darum gilt der Termin z. B. auch für die alten Links von Unit 3 und 4, ohne dass du sie neu verschicken musst – sobald das Kind auf diesem Gerät einen neuen Link mit Termin geöffnet hat.
+  - Ohne bekannten Termin ist Nacharbeiten ohne Schlussdatum möglich.
+  - Wird die Schularbeit verschoben: neuen Termin eintragen und die Links dieser Unit neu verschicken (der neueste Link gilt).
+  - Nach dem Schluss kann niemand mehr nacharbeiten; wer gerade dabei war, bekommt automatisch die Karte „↻ Nachgearbeitet“ mit dem erreichten Stand. Die Karte bleibt abrufbar.
+- Gibst du einem Kind per neuem Link eine **Nachfrist**, zählt das wieder als pünktlich (keine Halbierung).
+
+**„🎯 Fit für die Schularbeit“ (ab 10.7, neu gestaltet in 10.8):** Ein dunkelblaues Feld unter jeder Ergebniskarte – bewusst ganz anders als die Karte und **ohne Prozentzahl**, damit es niemand mit dem HÜ-Ergebnis verwechselt. Es zeigt **0 bis 3 Sterne** und eine Stufe: Am Anfang · Auf dem Weg · ⭐ Gut vorbereitet · ⭐⭐ Sehr gut vorbereitet · ⭐⭐⭐ Bestens vorbereitet, dazu einen Balken mit den drei Sternen, den Schularbeitstermin („noch 12 Tage“) und eine Abhak-Liste „So holst du dir alle 3 Sterne“ mit Knöpfen (z. B. „▶ Nacharbeiten“, „▶ Nachüben“, bei Vokabeln „▶ Üben“).
+- Es bezieht sich nur auf den Stoff **dieser** HÜ (bzw. dieses Vokabeltrainings).
+- Intern: zur Hälfte erledigte Aufgaben (Nachgearbeitetes zählt hier voll – es geht ums Können, nicht um die Note), zur Hälfte das Ergebnis der Lernkontrolle, das durch Nachüben der unsicheren Wörter/Regeln steigt. Beim Vokabeltraining = Vokabelstand. Sterne ab 81, 91 und 100.
+- Nur für die Kinder; die Ergebniskarte und das Prüfzeichen ändern sich dadurch nicht.
+
+**Fortschritt bleibt erhalten:** Neue Versionen ändern nichts am gespeicherten Stand der Kinder (geprüft: Stand aus Version 10.6 → 10.8, begonnene HÜs, fertige Karten samt Prüfzeichen und Vokabeltraining unverändert). Alte Links ohne Schularbeitstermin bleiben gültig.
+
+Hinweis: Die Frist wird mit der Uhr des Geräts geprüft. Datum und Uhrzeit auf der Karte sind durch das Prüfzeichen geschützt – eine verspätete Abgabe ist also sichtbar.
 
 **Datenschutz:** Die Seite sendet nichts ins Internet. Fortschritt und Ergebnisse liegen nur im Browser des Kindes. Zu dir kommen sie ausschließlich als Screenshot über edhu.
 

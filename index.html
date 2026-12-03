@@ -56,6 +56,26 @@ label{display:block;font-size:.9rem;font-weight:600}
 .keys{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.keys span{background:#fff;border:2px solid #cbb8c9;border-radius:10px;padding:6px 12px;font-weight:700;font-size:1.05rem}
 .coach{display:flex;gap:10px;align-items:flex-start;background:#f4f1ff;border-radius:12px;padding:10px 14px;margin:10px 0}.coach .cav{font-size:1.6rem;line-height:1.2}.coach p{margin:.3em 0}.coach ul{margin:.3em 0;padding-left:1.2em}
 .sylslot{min-height:52px}
+.sabox{background:#eef6fb;border:1px solid #cfe3ef;border-radius:12px;padding:10px 12px;margin:10px 0}.sabox .input{max-width:220px}
+.card.fit{padding:0;overflow:hidden;border:0;box-shadow:0 6px 22px #0f2f5226}
+.fit .fhead{background:linear-gradient(140deg,#0f2f52,#1b5f88 70%,#2181a8);color:#fff;padding:14px 18px 14px;text-align:center}
+.fit .flab{font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#cfe6f5}
+.fit .fwhen{display:inline-block;margin-top:10px;background:#ffffff1f;border-radius:20px;padding:4px 12px;font-size:.82rem;font-weight:600;color:#fff}
+.fit .fstars{font-size:2.7rem;line-height:1;margin:12px 0 6px;letter-spacing:.18em;padding-left:.18em}
+.fit .fstars span{color:#ffffff30}.fit .fstars span.on{color:#ffcb2e;text-shadow:0 2px 10px #ffb80080}
+.fit .flevel{font-size:1.3rem;font-weight:800}.fit .fsub{font-size:.9rem;color:#d6e9f6}
+.fit .ftrack{position:relative;height:10px;background:#ffffff26;border-radius:6px;margin:20px 12px 6px}
+.fit .ftrack>div{height:100%;border-radius:6px;background:linear-gradient(90deg,#4cc9e0,#ffd34d)}
+.fit .ftrack i{position:absolute;top:50%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:#28557a;border:2px solid #ffffff59;font-style:normal;font-size:.72rem;line-height:18px;text-align:center;color:#ffffff80}
+.fit .ftrack i.on{background:#ffcb2e;border-color:#fff3c4;color:#7a5200}
+.fit .fscope{font-size:.78rem;color:#b9d6ea;margin-top:8px}
+.fit .fbody{padding:12px 18px 16px;background:#f5f9fc}
+.fit .fwhat{font-weight:700;margin:0 0 4px;color:#0f2f52}
+.fit .fitem{display:grid;grid-template-columns:26px 1fr;gap:4px 10px;align-items:start;padding:10px 0;border-top:1px solid #dfe9f0}.fit .fitem button{grid-column:2;justify-self:start;margin-top:4px}
+.fit .fchk{flex:0 0 26px;height:26px;border-radius:50%;border:2px solid #8fb1c6;background:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:.9rem}
+.fit .fitem.ok .fchk{background:#1f9a5e;border-color:#1f9a5e;color:#fff}.fit .fitem.ok .ftxt{color:var(--muted)}
+.fit .ftxt{font-weight:600;padding-top:1px}.fit .ftxt small{display:block;font-weight:400;color:var(--muted);font-size:.82rem}
+.fit button{background:#1b5f88;white-space:nowrap}
 .lrsbox{display:flex;gap:10px;align-items:flex-start;margin:4px 0 10px;font-size:.95rem;cursor:pointer}.lrsbox input{width:22px;height:22px;margin-top:2px;flex:none}.rlrs{display:inline-block;margin:6px 0 2px;padding:3px 10px;border-radius:999px;background:#fff3e9;color:#8a4a0c;font-weight:700;font-size:.9rem}
 .tmap{display:grid;gap:2px;max-width:420px;margin:10px auto 4px;background:#e2dccb;padding:4px;border-radius:10px}
 .tmap div{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:.62rem;border-radius:4px;text-align:center;line-height:1.1;overflow:hidden}
@@ -179,6 +199,7 @@ footer{text-align:center;margin-top:20px}
    ===================================================================== */
 const CONFIG = {
   title: 'Englisch-Lerntrainer',
+  lateSend: 'Schick den Screenshot über Teams an Herrn Wallner.',   // steht auf der Karte nach dem Nacharbeiten
   // Unit-Dateien im Ordner "units". Neue Units einfach in diese Liste eintragen (neueste zuerst).
   units: [
     'units/more2_unit5_directions.js',
@@ -202,7 +223,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.6'
+  version: '10.8'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -550,18 +571,23 @@ function startHW(ui,h){
   const key=userKey(name,k);
   store.users[key]??={name,klasse:k,units:{}};
   const u=store.users[key];u.name=name;u.units[U.id]??={};
+  rememberSa(u,U);
   cur={u,unit:U,ui,h,d:u.units[U.id][h],preview:false};
   const dl=FOCUS?.deadline||null;
   if(!cur.d){
-    if(dl&&Date.now()>dl){cur=null;alert(`Die Abgabefrist ist am ${fmtDeadline(dl)} abgelaufen. Du hast diese Hausübung nicht begonnen.`);return}
-    cur.d=u.units[U.id][h]=newSession();buildHW(cur.d,U,h);
+    if(dl&&Date.now()>dl){
+      if(!lateOpen(U,u)){save();cur=null;alert(`Die Abgabefrist ist am ${fmtDeadline(dl)} abgelaufen, und Nacharbeiten ist nicht mehr möglich.`);return}
+      if(!confirm(`Die Abgabefrist ist am ${fmtDeadline(dl)} abgelaufen.\n\nDu kannst die Hausübung nacharbeiten (${lateUntilText(U,u)}). Was du jetzt erledigst, zählt zur Hälfte.\n\nJetzt nacharbeiten?`)){cur=null;return}
+      cur.d=u.units[U.id][h]=newSession();buildHW(cur.d,U,h);cur.d.late={f:0,at:Date.now()};
+    }else{cur.d=u.units[U.id][h]=newSession();buildHW(cur.d,U,h)}
   }
   // Nachfrist: Link mit späterer Frist öffnet eine wegen Fristende abgeschlossene HÜ wieder (nicht „erledigt“ oder „vorzeitig abgegeben“)
   if(cur.d.finished&&cur.d.result?.status==='deadline'&&dl&&dl>Date.now()){cur.d.finished=null;cur.d.result=null;cur.d.reopened=(cur.d.reopened||0)+1;cur.d.stepSec=0}
+  if(cur.d.late&&dl&&dl>Date.now()){cur.d.late=null;if(cur.d.finished&&cur.d.result?.status==='late'&&!cur.d.result.finished){cur.d.finished=null;cur.d.result=null}}   // Nachfrist = pünktlich
   if(FOCUS)cur.d.deadline=dl;   // die Frist kommt immer aus dem Link der Lehrkraft
   if(lrs&&!cur.d.finished)cur.d.lrs=true;   // einmal LRS-Modus = bleibt für diese HÜ (steht auf der Karte)
   save();
-  if(!cur.d.finished&&cur.d.deadline&&Date.now()>cur.d.deadline){endHW('deadline');return}
+  if(!cur.d.finished&&hwClosed(cur.d)){endHW(closeStatus(cur.d));return}
   if(cur.d.finished){cardData=cur.d.result;view='card'}else view='task';
   render();window.scrollTo(0,0);
 }
@@ -795,13 +821,14 @@ function stats(d){
   return{wert:P.pct,done:P.done,total:P.total,lost:P.lost,practice,firstPct:practice?Math.round(100*first/practice):0,ctlOk,ctlTotal,lvl,
     weakIds:wk.words,weak:wk.words.map(w=>cur.unit.words[w].en),rules:wk.rules};
 }
-function sig(p){return cyrb53([CONFIG.secret,p.unit,p.h,normName(p.n),normName(p.k),p.wert,p.lvl,p.date,...(p.lrs?['lrs']:[])].join('|')).toString(36).toUpperCase().slice(-5)}
+function sig(p){return cyrb53([CONFIG.secret,p.unit,p.h,normName(p.n),normName(p.k),p.wert,p.lvl,p.date,...(p.lrs?['lrs']:[]),...(p.lf!=null?['late',p.lf,p.ln]:[])].join('|')).toString(36).toUpperCase().slice(-5)}
 // status: 'done' = vollständig · 'early' = vom Kind vorzeitig beendet · 'deadline' = bei Fristende nicht fertig
 function makeResult(status){
   const d=cur.d,s=stats(d),finished=status==='done';
   const p={unit:cur.unit.id,unitLabel:unitLabel(cur.unit),hwTitle:`HÜ ${hwNo(cur.unit,cur.h)}: ${cur.unit.homeworks[cur.h-1].title}`,h:cur.h,n:cur.u.name,k:cur.u.klasse,
     wert:finished?s.wert:Math.min(99,s.wert),sec:d.seconds,lvl:finished?s.lvl:'-',ctl:finished?`${s.ctlOk}/${s.ctlTotal}`:'',first:s.firstPct,weak:s.weak.slice(0,8),
     weakIds:s.weakIds,rules:s.rules,done:s.done,total:s.total,lost:s.lost,capped:!!d.capped,quick:d.quick,junk:d.junk,tasks:s.practice,date:dateStr(),finished,status,lrs:!!d.lrs};
+  if(d.late){const n=finished?100:Math.min(99,s.wert),f=Math.min(d.late.f,n);p.lf=f;p.ln=n;p.wert=lateWert(f,n);p.status='late';p.finished=finished}
   p.code=sig(p);return p;
 }
 function endHW(status){
@@ -810,7 +837,68 @@ function endHW(status){
   save();cardData=d.result;view='card';render();window.scrollTo(0,0);
 }
 const finishHW=()=>endHW('done');
-const STATUS_HEAD={done:'✓ Hausübung erledigt',early:'⏹ Vorzeitig beendet – nicht fertig',deadline:'⏰ Frist abgelaufen – nicht fertig'};
+/* ---------- Nacharbeiten nach Fristende ----------
+   Nach der Frist kann man weiterarbeiten. Was danach erledigt wird, zählt zur Hälfte:
+   Wertung = Wert bei Fristende + (Wert jetzt − Wert bei Fristende) / 2.
+   Schluss fürs Nacharbeiten: 1 Tag vor der Schularbeit um 20:00. Den Schularbeitstermin wählt die Lehrkraft auf der
+   Lehrerseite; er steht (signiert) im Link (sa=JJJJMMTT). Das Gerät merkt sich den Termin pro Kind und Unit und gibt ihn
+   auch älteren Units, die noch keinen Termin haben (die Schularbeit umfasst auch den Stoff davor) – so gilt er auch für
+   schon verschickte Links ohne Termin. Ohne bekannten Termin: Nacharbeiten ohne Schlussdatum.
+   Eine Nachfrist der Lehrkraft (Link mit späterer Frist) gilt als pünktlich. */
+function saOf(U,u){
+  if(FOCUS&&!FOCUS.bad&&FOCUS.sa&&UNITS[FOCUS.ui]===U)return FOCUS.sa;
+  return u?.sa?.[U.id]||null;
+}
+const saDay=(U,u)=>parseSa(saOf(U,u));
+function finalEnd(U,u){const t=saDay(U,u);if(!t)return null;const d=new Date(t);d.setDate(d.getDate()-1);d.setHours(20,0,0,0);return d.getTime()}
+// Termin aus dem Link beim Kind speichern: diese Unit bekommt ihn immer, ältere Units nur, wenn sie noch keinen haben.
+function rememberSa(u,U){
+  if(!u||!FOCUS?.sa||UNITS[FOCUS.ui]!==U)return;u.sa??={};u.sa[U.id]=FOCUS.sa;
+  const i=UNITS.indexOf(U);UNITS.forEach((X,j)=>{if(j>i&&!X.demo&&!u.sa[X.id])u.sa[X.id]=FOCUS.sa});
+}
+const lateOpen=(U,u)=>{const fe=finalEnd(U,u);return!fe||Date.now()<=fe};
+const lateWert=(f,n)=>Math.round(f+Math.max(0,n-f)/2);
+const fmtDay=ms=>new Date(ms).toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit'});
+const fmtEnd=ms=>fmtDay(ms)+', '+new Date(ms).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})+' Uhr';
+function lateUntilText(U,u){const fe=finalEnd(U,u);return fe?`bis ${fmtEnd(fe)}`:'ohne Schlussdatum'}
+// Ist die HÜ zu? Normal: Frist vorbei. Beim Nacharbeiten: Schlussdatum vorbei.
+function hwClosed(d){if(d.late){const fe=finalEnd(cur.unit,cur.u);return!!fe&&Date.now()>fe}return!!d.deadline&&Date.now()>d.deadline}
+const closeStatus=d=>d.late?'late':'deadline';
+/* „Fit für die Schularbeit“ – nur für die Kinder, nicht auf der Karte, ohne Prozentzahl.
+   Pro HÜ zum Stoff dieser HÜ: halb Aufgaben erledigt (Nachgearbeitetes zählt hier voll),
+   halb Können = Lernkontrolle; was im Nachüben „beherrscht“ ist, holt die fehlenden Punkte zurück.
+   Beim Vokabeltraining = Vokabel-Stand. Sterne bei 81, 91 und 100. */
+const FIT_STARS=[81,91,100];
+function prepHW(){
+  const p=cur?.d?.result;if(!p)return null;
+  const done=p.ln!=null?p.ln:p.wert;
+  let kann=0,c=null;if(p.finished&&p.ctl){const [a,b]=p.ctl.split('/').map(Number);kann=b?100*a/b:0;
+    const L=pItems();if(L.length){c=pCount();kann+=(100-kann)*c.ok/c.n}else kann=100}
+  return{pct:Math.round((done+kann)/2),done:Math.round(done),kann:Math.round(kann),ctl:!!p.finished,c};
+}
+function fitLevel(x){
+  if(x>=100)return['Bestens vorbereitet!','Super – den Stoff dieser Übung kannst du.'];
+  if(x>=91)return['Sehr gut vorbereitet','Nur noch ein kleines Stück bis zum 3. Stern.'];
+  if(x>=81)return['Gut vorbereitet','Der 2. Stern ist nicht mehr weit.'];
+  if(x>=50)return['Auf dem Weg','Hol dir den 1. Stern!'];
+  return['Am Anfang','Jeder Schritt bringt dich näher zum 1. Stern.'];
+}
+// items: [{ok, text, sub, btn:[act,label]}]
+function prepBar(pct,items,scope){
+  const n=FIT_STARS.filter(t=>pct>=t).length,[lev,sub]=fitLevel(pct);
+  const sd=cur&&!cur.preview?saDay(cur.unit,cur.u):null;let when='';
+  if(sd){const days=Math.round((sd-new Date().setHours(0,0,0,0))/864e5);
+    if(days>=0)when=`📅 Schularbeit ${esc(fmtDay(sd))}`+(days===0?' – heute':days===1?' – morgen':` – noch ${days} Tage`)}
+  return`<section class="card fit"><div class="fhead">
+    <div class="flab">🎯 Fit für die Schularbeit</div>
+    <div class="fstars" aria-label="${n} von 3 Sternen">${[0,1,2].map(i=>`<span class="${i<n?'on':''}">★</span>`).join('')}</div>
+    <div class="flevel">${lev}</div><div class="fsub">${sub}</div>
+    <div class="ftrack"><div style="width:${Math.max(3,Math.min(100,pct))}%"></div>${FIT_STARS.map(t=>`<i class="${pct>=t?'on':''}" style="left:${t}%">★</i>`).join('')}</div>
+    <div class="fscope">${esc(scope)}</div>${when?`<div class="fwhen">${when}</div>`:''}</div>
+    <div class="fbody">${pct>=100?'<p style="margin:0"><b>Alles erledigt ✓</b> Du hast alle 3 Sterne.</p>':`<p class="fwhat">So holst du dir alle 3 Sterne:</p>${items.map(it=>`<div class="fitem ${it.ok?'ok':''}"><span class="fchk">${it.ok?'✓':''}</span><span class="ftxt">${it.text}${it.sub?`<small>${it.sub}</small>`:''}</span>${it.btn&&!it.ok?`<button class="small" data-act="${it.btn[0]}">${it.btn[1]}</button>`:''}</div>`).join('')}`}
+    <p class="note" style="margin:10px 0 0">Nur für dich – deine Ergebniskarte ändert sich dadurch nicht.</p></div></section>`;
+}
+const STATUS_HEAD={done:'✓ Hausübung erledigt',early:'⏹ Vorzeitig beendet – nicht fertig',deadline:'⏰ Frist abgelaufen – nicht fertig',late:'↻ Nachgearbeitet',vlate:'↻ Vokabeln nachgearbeitet'};
 const statusOf=p=>p.status||(p.finished?'done':'early');
 function fmtDeadline(ms){return new Date(ms).toLocaleString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}
 // Angezeigte HÜ-Nummer: Unit-Dateien können mit hwStart weiterzählen (z. B. hwStart: 4 → HÜ 4, 5, 6 …). Links und Speicherstand bleiben bei 1, 2, 3 …
@@ -841,7 +929,7 @@ function tick(){
   if(!cur)return;
   if(view==='vocab'){
     const v=cur.v;
-    if(!cur.preview&&!v.submitted&&vOver()){vSubmit('vdeadline');return}
+    if(!cur.preview&&!v.submitted&&vOver()){vSubmit(vCloseStatus());return}
     if(document.visibilityState!=='visible'){clockState='hidden';return}
     if((Date.now()-lastActivity)/1000>CONFIG.idleLimit)clockState='idle';
     else if(v.stepSec>=CONFIG.stepCap)clockState=v.cur?.st?.done?'capdone':'cap';
@@ -849,7 +937,7 @@ function tick(){
     updateClock();return;
   }
   if(view!=='task')return;
-  if(!cur.preview&&cur.d.deadline&&Date.now()>cur.d.deadline){endHW('deadline');return}
+  if(!cur.preview&&!cur.d.finished&&hwClosed(cur.d)){endHW(closeStatus(cur.d));return}
   const d=cur.d,a=currentTask();
   if(document.visibilityState!=='visible'){clockState='hidden';return}
   const idle=(Date.now()-lastActivity)/1000;
@@ -1512,7 +1600,7 @@ function renderHome(){
   if(!UNITS.length){app.innerHTML=`<section class="card"><h2>Keine Aufgaben gefunden</h2><p>Die Unit-Dateien konnten nicht geladen werden.</p>${LOAD_ERRORS.map(e=>`<p class="note">${esc(e)}</p>`).join('')}</section>`;return}
   if(!FOCUS||FOCUS.bad){app.innerHTML=`<section class="card"><h2>${FOCUS?'Dieser Link funktioniert nicht':'Willkommen!'}</h2><p>${FOCUS?'Der Link ist unvollständig oder wurde verändert.':'Öffne deine Hausübung bitte über den Link, den du von deiner Lehrkraft bekommen hast (z. B. in edhu).'}</p>${FOCUS?'<p class="note">Bitte frag deine Lehrkraft nach dem richtigen Link.</p>':''}</section>`;return}
   const dl=FOCUS.deadline,over=dl&&Date.now()>dl,today=dl&&!over&&new Date(dl).toDateString()===new Date().toDateString();
-  const dlInfo=dl?`<div class="fb ${over||today?'bad':''}">${over?`⏰ Die Abgabefrist ist am <b>${esc(fmtDeadline(dl))}</b> abgelaufen. Du kannst nur noch deine Ergebniskarte ansehen.`:today?`⚠ Abgabe <b>heute bis ${esc(new Date(dl).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}))}</b> – plane genug Zeit ein!`:`📅 Abgabe bis <b>${esc(fmtDeadline(dl))}</b>`}</div>`:'';
+  const dlInfo=dl?`<div class="fb ${over||today?'bad':''}">${over?`⏰ Die Abgabefrist ist am <b>${esc(fmtDeadline(dl))}</b> abgelaufen. ${lateOpen(UNITS[FOCUS.ui],store.users[userKey(L.name||'',L.klasse||'')])?'Du kannst noch <b>nacharbeiten</b> – das zählt zur Hälfte.':'Du kannst nur noch deine Ergebniskarte ansehen.'}`:today?`⚠ Abgabe <b>heute bis ${esc(new Date(dl).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'}))}</b> – plane genug Zeit ein!`:`📅 Abgabe bis <b>${esc(fmtDeadline(dl))}</b>`}</div>`:'';
   const isV=FOCUS.h==='V';
   app.innerHTML=`<section class="card"><h2>${isV?'Dein Vokabeltraining':'Deine Hausübung'}</h2>${dlInfo.replace('Du kannst nur noch deine Ergebniskarte ansehen.',isV?'Du kannst weiterüben, aber nicht mehr abgeben.':'Du kannst nur noch deine Ergebniskarte ansehen.')}
   ${storageOK?'':'<div class="fb bad">Achtung: Dieser Browser speichert nichts (z. B. privates Fenster). Schließt du die Seite, ist dein Fortschritt weg.</div>'}
@@ -1546,10 +1634,10 @@ function renderHWList(){
   }
   el.innerHTML=UNITS.map((U,ui)=>FOCUS&&FOCUS.ui!==ui?'':`<div class="unit"><h3>${esc(unitLabel(U))}</h3>${U.homeworks.map((hw,i)=>{
     if(FOCUS&&FOCUS.h!==i+1)return'';
-    const d=u?.units?.[U.id]?.[i+1],over=FOCUS?.deadline&&Date.now()>FOCUS.deadline;let status=over?'Nicht begonnen':'Noch nicht begonnen – starten',cls='hwbtn';
+    const d=u?.units?.[U.id]?.[i+1],over=FOCUS?.deadline&&Date.now()>FOCUS.deadline,lo=lateOpen(U,u);let status=over?(lo?'Frist abgelaufen – jetzt nacharbeiten (zählt zur Hälfte)':'Nicht begonnen'):'Noch nicht begonnen – starten',cls='hwbtn';
     if(d?.finished){const st=statusOf(d.result);status=(st==='done'?`✓ Erledigt · 100 % · Lernstand ${LS_LABEL[d.result.lvl]}`:`${STATUS_HEAD[st].split(' – ')[0]} · ${d.result.wert} %`)+' – Ergebniskarte anzeigen';cls+=' done'}
-    else if(d)status=over?'Frist abgelaufen – Ergebniskarte anzeigen':`Begonnen · Stand ${progress(d,U,i+1).pct} % · ${fmt(d.seconds)} Lernzeit – weitermachen (noch nicht abgegeben)`;
-    return`<div class="hwrow"><button class="${cls}" data-act="start" data-u="${ui}" data-h="${i+1}" ${over&&!d?'disabled':''}><b>HÜ ${hwNo(U,i+1)} – ${esc(hw.title)}</b><span class="note">${status}</span></button></div>`;
+    else if(d)status=over&&!d.late?'Frist abgelaufen – Ergebniskarte anzeigen':d.late?(lo?`Nacharbeiten · Stand ${progress(d,U,i+1).pct} % – weitermachen`:'Nacharbeiten ist vorbei – Ergebniskarte anzeigen'):`Begonnen · Stand ${progress(d,U,i+1).pct} % · ${fmt(d.seconds)} Lernzeit – weitermachen (noch nicht abgegeben)`;
+    return`<div class="hwrow"><button class="${cls}" data-act="start" data-u="${ui}" data-h="${i+1}" ${over&&!d&&!lo?'disabled':''}><b>HÜ ${hwNo(U,i+1)} – ${esc(hw.title)}</b><span class="note">${status}</span></button></div>`;
   }).join('')}</div>`).join('');
 }
 
@@ -1557,8 +1645,9 @@ function renderHWList(){
 STATUS_HEAD.voc='✓ Vokabeltraining abgegeben';STATUS_HEAD.vdeadline='⏰ Frist abgelaufen – automatisch abgegeben';
 const flagText=p=>`Hinweis: ${p.quick} sehr schnelle ${p.quick===1?'Antwort':'Antworten'}, ${p.junk} ${p.junk===1?'Unsinn-Eingabe':'Unsinn-Eingaben'}`;
 const flagged=p=>(p.quick+p.junk)>=Math.max(CONFIG.flagAt,Math.round(.1*(p.tasks||0)));
-const isOrange=p=>['early','deadline','vdeadline'].includes(statusOf(p));
-function cardInfo(p){
+const isOrange=p=>['early','deadline','vdeadline','late','vlate'].includes(statusOf(p));
+function cardInfo(p){const I=cardInfo0(p);if(p.lf!=null){I.bigLabel='Wertung (Nachgearbeitetes zählt zur Hälfte)';I.sub=`Bei Fristende ${p.lf} % · nach dem Nacharbeiten ${p.ln} %`+(I.sub&&p.kind!=='voc'?'':'')}return I}
+function cardInfo0(p){
   const min=`${Math.round(p.sec/60)} Min.`;
   if(p.kind==='voc'&&p.sp){const D=p.dv||[70,85,100],top=D.length-1,work=p.N-p.dd.reduce((a,x)=>a+x,0),lab=k=>k?`an ${k+1} Tagen gewusst`:'an 1 Tag sicher';
     return{bigLabel:'Vokabel-Stand',sub:`geübt an ${p.days} ${p.days===1?'Tag':'Tagen'}`,tiles:[[min,'Übungszeit'],[`${p.dd[top]}/${p.N}`,lab(top)],[`${p.dd[top-1]}/${p.N}`,lab(top-1)]],
@@ -1583,12 +1672,48 @@ function renderCard(p){
       ${flag?`<div class="rflag">${flagText(p)}</div>`:''}
       <div class="rfoot"><span>${esc(p.date)}</span><span>Prüfzeichen <b>${esc(p.code)}</b></span></div>
     </div></div>
+  ${lateSection(p)}
   <section class="card"><h3 style="margin-top:0">📸 So gibst du ab</h3>
-    <ol class="steps"><li>Mach einen <b>Screenshot</b> von der Karte oben:<br><span class="note">iPad/iPhone: Ein-/Aus-Taste + Lauter-Taste gleichzeitig (mit Home-Taste: Home + Ein/Aus) · Android: Ein/Aus + Leiser · Windows: Windows-Taste + Umschalt + S</span></li><li>Lade das Bild in <b>edhu</b> bei der Aufgabe hoch.</li></ol>
+    ${p.lf!=null?`<div class="fb">↻ <b>Nachgearbeitet:</b> Bei Fristende ${p.lf} %, nach dem Nacharbeiten ${p.ln} % → Wertung <b>${p.wert} %</b>.</div>`:''}
+    <ol class="steps"><li>Mach einen <b>Screenshot</b> von der Karte oben:<br><span class="note">iPad/iPhone: Ein-/Aus-Taste + Lauter-Taste gleichzeitig (mit Home-Taste: Home + Ein/Aus) · Android: Ein/Aus + Leiser · Windows: Windows-Taste + Umschalt + S</span></li><li>${p.lf!=null?esc(CONFIG.lateSend||'Schick das Bild deiner Lehrkraft.'):'Lade das Bild in <b>edhu</b> bei der Aufgabe hoch.'}</li></ol>
     <p><button data-act="saveimg">Ergebnis als Bild speichern</button> <button class="secondary" data-act="${cur?.preview?'teacher':'home'}">Zur Übersicht</button> ${p.kind==='voc'&&cur?.v?'<button class="secondary" data-act="vresume">Weiterüben</button>':''}</p>
     ${p.kind==='voc'?(p.sp?'<p class="note">Du kannst an einem anderen Tag weiterüben und dann <b>noch einmal abgeben</b>. Lade in edhu immer deine neueste Karte hoch.</p>':'<p class="note">Du kannst nach dem Abgeben weiterüben. Die abgegebene Karte bleibt dabei gleich.</p>'):''}
     <p class="note" id="imgnote">Klappt der Screenshot nicht? Dann speichere die Karte mit dem Knopf als Bild.</p></section>
+  ${prepSection(p)}
   ${p.kind!=='voc'&&cur?.d?practiceTeaser():''}`;
+}
+// Nacharbeiten anbieten (nach Fristende, bis zum Schlussdatum)
+function lateSection(p){
+  if(!cur||cur.preview)return'';const U=cur.unit,u=cur.u;
+  const voc=p.kind==='voc',dl=voc?cur.v?.deadline:cur.d?.deadline;
+  if(!dl||Date.now()<=dl)return'';
+  const canMore=voc?p.wert<100&&(p.ln==null||p.ln<100):!(p.finished&&(p.status==='done'||p.status==='late'));
+  if(!canMore)return'';
+  if(!lateOpen(U,u))return`<section class="card"><h3 style="margin-top:0">↻ Nacharbeiten</h3><p class="note">Nacharbeiten war bis ${esc(fmtEnd(finalEnd(U,u)))} möglich (1 Tag vor der Schularbeit) und ist jetzt vorbei.</p></section>`;
+  const f=p.lf!=null?p.lf:p.wert;
+  return`<section class="card"><h3 style="margin-top:0">↻ Nacharbeiten</h3>
+  <p>Die Frist ist vorbei, aber du kannst ${voc?'weiterüben':'die Hausübung fertig machen'} ${finalEnd(U,u)?`– noch <b>${esc(lateUntilText(U,u))}</b> (1 Tag vor der Schularbeit)`:''}. <b>Was du jetzt schaffst, zählt zur Hälfte.</b></p>
+  <p class="note">Beispiel: bei Fristende ${f} %, danach 100 % geschafft → Wertung ${lateWert(f,100)} %. Am Ende gibt es eine neue Karte. ${esc(CONFIG.lateSend||'')}</p>
+  <p><button data-act="late-start">${p.lf!=null?'▶ Weiter nacharbeiten':'▶ Jetzt nacharbeiten'}</button></p></section>`;
+}
+function prepSection(p){
+  if(!cur)return'';
+  if(p.kind==='voc'){const v=cur.v;if(!v)return'';const s=vStats(v,cur.unit),sure=s.c[4],top=s.dv?.length?s.dv.length-1:0;
+    const it=[{ok:sure>=s.N,text:'Alle Wörter sicher lernen',sub:`${sure} von ${s.N} Wörtern sicher`,btn:['vresume','▶ Üben']}];
+    if(s.sp)it.push({ok:s.dd[top]>=s.N,text:`An ${top===1?'einem zweiten Tag':top+1+' verschiedenen Tagen'} wiederkommen`,sub:`${s.dd[top]} von ${s.N} Wörtern an ${top+1} Tagen gewusst${s.due?` · heute ${s.due} zu bestätigen`:''}`,btn:s.due?['vresume','▶ Bestätigen']:null});
+    return prepBar(s.pct,it,'für die Vokabeln dieser Unit')}
+  const P=prepHW();if(!P)return'';
+  const dl=cur.d?.deadline,after=dl&&Date.now()>dl,canLate=!cur.preview&&after&&lateOpen(cur.unit,cur.u);
+  const it=[{ok:P.done>=100&&P.ctl,text:'Hausübung ganz fertig machen',sub:P.done>=100&&P.ctl?'mit Lernkontrolle':canLate?'über „Nacharbeiten“ – mit Lernkontrolle am Ende':cur.preview?'':after?'Nacharbeiten ist nicht mehr möglich':'ab Fristende über „Nacharbeiten“ möglich',btn:canLate?['late-start','▶ Nacharbeiten']:null}];
+  if(P.c)it.push({ok:P.c.ok>=P.c.n,text:'Fehler nachüben',sub:`${P.c.ok} von ${P.c.n} beherrscht`,btn:['p-open','▶ Nachüben']});
+  else if(!P.ctl)it.push({ok:false,text:'Danach: Fehler nachüben',sub:'kommt nach der Lernkontrolle'});
+  return prepBar(P.pct,it,`für den Stoff von HÜ ${hwNo(cur.unit,cur.h)}`);
+}
+function lateStart(){
+  if(view==='card'&&cardData?.kind==='voc'){const v=cur.v,p=v.submitted;
+    if(!lateOpen(cur.unit,cur.u))return;v.late??={f:p?(p.lf!=null?p.lf:p.wert):vStats(v,cur.unit).pct,at:Date.now()};v.submitted=null;save();view='vocab';vNextTask();return}
+  const d=cur.d,p=d.result;if(!p||!lateOpen(cur.unit,cur.u))return;
+  d.late??={f:p.lf!=null?p.lf:p.wert,at:Date.now()};d.prevResult=p;d.finished=null;d.result=null;d.stepSec=0;save();view='task';render();window.scrollTo(0,0);
 }
 function drawCard(p){
   const W=900,H=1180,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
@@ -1820,18 +1945,22 @@ function needUser(ui){
   store.last={name,klasse:k};const key=userKey(name,k);store.users[key]??={name,klasse:k,units:{}};store.users[key].name=name;return store.users[key];
 }
 let vLrsChoice=false;
-const vOver=()=>cur?.v?.deadline&&Date.now()>cur.v.deadline;
+const vOver=()=>{const v=cur?.v;if(!v)return false;if(v.late){const fe=finalEnd(cur.unit,cur.u);return!!fe&&Date.now()>fe}return!!v.deadline&&Date.now()>v.deadline};
+const vCloseStatus=()=>cur?.v?.late?'vlate':'vdeadline';
 function startVocab(ui){
   const u=needUser(ui);if(!u)return;
   const U=UNITS[ui];u.units[U.id]??={};
+  rememberSa(u,U);
   const v=u.units[U.id].voc??=vNewState();
   if(v.submitted?.status==='vdeadline'&&FOCUS?.deadline&&FOCUS.deadline>Date.now()){v.submitted=null}   // Nachfrist öffnet wieder
+  if(v.late&&FOCUS?.deadline&&FOCUS.deadline>Date.now()){v.late=null;if(v.submitted?.status==='vlate')v.submitted=null}   // Nachfrist = pünktlich
   if(FOCUS)v.deadline=FOCUS.deadline||null;
   if(vLrsChoice)v.lrs=true;
   v.sessionSec=0;cur={u,unit:U,ui,h:'V',v,preview:false};save();
   if(!v.submitted&&vOver()){
-    if(Object.keys(v.items).length){vSubmit('vdeadline');return}
-    alert('Die Abgabefrist ist abgelaufen. Du kannst trotzdem üben – abgeben geht aber nicht mehr.');
+    if(Object.keys(v.items).length){vSubmit(vCloseStatus());return}
+    if(!v.late&&lateOpen(U,u)){v.late={f:0,at:Date.now()};save();alert(`Die Abgabefrist ist abgelaufen. Du kannst nacharbeiten (${lateUntilText(U,u)}) – was du jetzt schaffst, zählt zur Hälfte.`)}
+    else alert('Die Abgabefrist ist abgelaufen. Du kannst trotzdem üben – abgeben geht aber nicht mehr.');
   }
   if(v.submitted&&(!vSpaced(U)||vOver())){cardData=v.submitted;view='card';render();window.scrollTo(0,0);return}
   view='vocab';if(!v.cur||v.cur.type==='dayend'||(vSpaced(U)&&v.cur.st&&!v.cur.st.tries&&!v.cur.st.done))vNextTask();else{render();window.scrollTo(0,0)}
@@ -1841,6 +1970,7 @@ function vSubmit(status){
   const v=cur.v,s=vStats(v,cur.unit);
   const p={kind:'voc',unit:cur.unit.id,unitLabel:unitLabel(cur.unit),hwTitle:vTitle(cur.unit),h:'V',n:cur.u.name,k:cur.u.klasse,wert:s.pct,sec:v.seconds,lvl:'-',
     counts:s.c,one:s.one,N:s.N,sp:s.sp,dd:s.dd,dv:s.dv,days:s.days,weak:s.weak.slice(0,10),quick:v.quick,junk:v.junk,tasks:v.n,date:dateStr(),finished:true,status,lrs:!!v.lrs};
+  if(v.late){const n=s.pct,f=Math.min(v.late.f,n);p.lf=f;p.ln=n;p.wert=lateWert(f,n);p.status='vlate'}
   p.code=sig(p);v.submitted=p;save();cardData=p;view='card';render();window.scrollTo(0,0);
 }
 function renderVocab(){
@@ -1942,8 +2072,22 @@ function profileHTML(U){
     return`<tr><td><b>${hwNo(U,i+1)}</b></td><td>${P.n}</td><td>${P.lv[1]} / ${P.lv[2]} / ${P.lv[3]}</td><td>ca. ${P.min} Min.</td><td class="note">${Object.entries(P.types).map(([t,n])=>esc(TYPE_NAME[t]||t)+(n>1?' ×'+n:'')).join(', ')}${P.warn.length?`<br><span class="err">⚠ ${P.warn.map(esc).join(' · ')}</span>`:''}</td></tr>`}).join('')}</table>
   <p class="note">* grobe Schätzung für Kinder mit wenigen Fehlern, ohne Zusatzrunde. Unter 15 Min. ist normal – die Zusatzrunde füllt bis 15 Minuten auf.</p>`;
 }
-const TKEY_DL=CONFIG.storeKey+'-lehrer-frist:';
-function restoreDeadlines(){document.querySelectorAll('input.dl').forEach(inp=>{const U=UNITS[+inp.dataset.u];let v='';try{v=localStorage.getItem(TKEY_DL+U.id+':'+inp.dataset.h)||''}catch(e){}
+const TKEY_DL=CONFIG.storeKey+'-lehrer-frist:',TKEY_SA=CONFIG.storeKey+'-lehrer-schularbeit:';
+const saVal=ui=>(document.querySelector(`input.sa[data-u="${ui}"]`)?.value||'').replace(/-/g,'');
+function updLink(inp){const U=UNITS[+inp.dataset.u],v=inp.value,bis=v?v.replace(/[-T:]/g,''):'';const l=hwLink(U,inp.dataset.h==='V'?'V':+inp.dataset.h,bis,saVal(inp.dataset.u));
+  const box=inp.closest('.linkbox');box.querySelector('.linkout').value=l;box.querySelector('[data-act=copylink]').dataset.link=l}
+function updSa(ui){
+  document.querySelectorAll(`input.dl[data-u="${ui}"]`).forEach(updLink);
+  const el=document.getElementById('sainfo-'+ui);if(!el)return;const sa=saVal(ui);
+  if(!sa){el.innerHTML='Ohne Termin können die Kinder nach Fristende ohne Schlussdatum nacharbeiten.';return}
+  const t=parseSa(sa),e=new Date(t);e.setDate(e.getDate()-1);e.setHours(20,0,0,0);
+  const late=[...document.querySelectorAll(`input.dl[data-u="${ui}"]`)].some(i=>i.value&&new Date(i.value).getTime()>e.getTime());
+  el.innerHTML=`Nacharbeiten nach Fristende ist bis <b>${esc(fmtEnd(e.getTime()))}</b> möglich (1 Tag vor der Schularbeit). Der Termin steht in allen Links unten – Links neu kopieren. Ältere Units übernehmen ihn auf dem Gerät des Kindes automatisch, wenn sie noch keinen Termin haben.${t<new Date().setHours(0,0,0,0)?'<br><span class="err">⚠ Dieser Termin liegt in der Vergangenheit.</span>':''}${late?'<br><span class="err">⚠ Eine Abgabefrist liegt nach diesem Schluss – dort gibt es dann kein Nacharbeiten.</span>':''}`;
+}
+function restoreDeadlines(){
+  document.querySelectorAll('input.sa').forEach(inp=>{const U=UNITS[+inp.dataset.u];let v='';try{v=localStorage.getItem(TKEY_SA+U.id)||''}catch(e){}
+    if(v&&new Date(v+'T23:59').getTime()>Date.now())inp.value=v;updSa(inp.dataset.u)});
+  document.querySelectorAll('input.dl').forEach(inp=>{const U=UNITS[+inp.dataset.u];let v='';try{v=localStorage.getItem(TKEY_DL+U.id+':'+inp.dataset.h)||''}catch(e){}
   if(v&&new Date(v).getTime()>Date.now()){inp.value=v;inp.dispatchEvent(new Event('input',{bubbles:true}))}})}
 function unitImages(U){
   const S=new Set();const add=x=>{if(!x)return;(x.imgs||[]).forEach(p=>S.add(p));if(x.img)S.add(x.img)};
@@ -1964,12 +2108,13 @@ function renderTeacher(){
     ${all.length?'':profileHTML(U)}<div id="imgchk-${ui}"></div>
     <div class="nav">${U.homeworks.map((h,i)=>`<button class="secondary small" data-act="preview" data-u="${ui}" data-h="${i+1}">Vorschau HÜ ${hwNo(U,i+1)}</button>`).join('')}${U.vocab?`<button class="secondary small" data-act="vpreview" data-u="${ui}">Vorschau Vokabeln</button><button class="secondary small" data-act="vlist" data-u="${ui}">Wortliste ansehen</button>`:''}</div></div>`}).join('');
   const firstReal=UNITS.findIndex(U=>!U.demo);
-  const links=UNITS.map((U,ui)=>U.demo?'':`<details class="unit" ${ui===firstReal?'open':''}><summary><h3 style="display:inline">${esc(unitLabel(U))}</h3>${ui===firstReal?'':' <span class="note">(ältere Unit – antippen zum Aufklappen)</span>'}</summary>${U.homeworks.map((h,i)=>{const l=hwLink(U,i+1,'');return`<div class="linkbox"><b>HÜ ${hwNo(U,i+1)} – ${esc(h.title)}</b>
+  const links=UNITS.map((U,ui)=>U.demo?'':`<details class="unit" ${ui===firstReal?'open':''}><summary><h3 style="display:inline">${esc(unitLabel(U))}</h3>${ui===firstReal?'':' <span class="note">(ältere Unit – antippen zum Aufklappen)</span>'}</summary>
+    <div class="sabox"><label>📝 <b>Schularbeit</b> am <span class="note" style="font-weight:400">(leer lassen, wenn noch kein Termin)</span><input type="date" class="input sa" data-u="${ui}"></label><p class="note" id="sainfo-${ui}" style="margin:4px 0 0"></p></div>${U.homeworks.map((h,i)=>{const l=hwLink(U,i+1,'');return`<div class="linkbox"><b>HÜ ${hwNo(U,i+1)} – ${esc(h.title)}</b>
     <label class="note" style="font-weight:400">Abgabefrist (leer lassen = keine Frist)<input type="datetime-local" class="input dl" data-u="${ui}" data-h="${i+1}"></label>
     <div class="hwrow" style="margin:0"><input class="input linkout" readonly value="${esc(l)}" style="font-size:.8rem;margin:0"><button class="secondary small" data-act="copylink" data-link="${esc(l)}" style="align-self:center">Kopieren</button></div></div>`}).join('')}${U.vocab?(()=>{const l=hwLink(U,'V','');return`<div class="linkbox"><b>📚 ${esc(vTitle(U))}</b>${vSpaced(U)?`<p class="note" style="margin:4px 0">Verteiltes Lernen: Ein Wort zählt je nach Zahl der Tage, an denen das Kind es gewusst hat: ${vDayVal(U).map((x,k)=>`${k+1} ${k?'Tage':'Tag'} = ${x} %`).join(' · ')}. Plane mindestens eine Woche Frist ein. Die Kinder können mehrmals abgeben – es zählt die neueste Karte. Wichtig: immer <b>dasselbe Gerät</b>.</p>`:''}
     <label class="note" style="font-weight:400">Abgabefrist (leer lassen = keine Frist)<input type="datetime-local" class="input dl" data-u="${ui}" data-h="V"></label>
     <div class="hwrow" style="margin:0"><input class="input linkout" readonly value="${esc(l)}" style="font-size:.8rem;margin:0"><button class="secondary small" data-act="copylink" data-link="${esc(l)}" style="align-self:center">Kopieren</button></div></div>`})():''}</details>`).join('');
-  app.innerHTML=`<section class="card"><h2>Links für deine Hausübungen</h2><p class="note">Jede Hausübung hat einen eigenen Link. Wähle bei Bedarf eine Abgabefrist – der Link darunter ändert sich dann automatisch. Diesen Link stellst du in die edhu-Aufgabe. Nur Links von dieser Seite funktionieren; wird die Frist in der Adresse verändert, wird der Link ungültig. Die zuletzt gewählte Frist merkt sich diese Seite. <b>Nachfrist für ein einzelnes Kind:</b> späteres Datum wählen, Link kopieren und nur diesem Kind schicken – auch eine wegen Fristende abgeschlossene HÜ öffnet sich damit wieder. ${location.protocol==='file:'?'<br><b>Achtung:</b> Du hast die Datei gerade lokal geöffnet – die richtigen Links siehst du, sobald die Seite online ist.':''}</p>${links}</section>
+  app.innerHTML=`<section class="card"><h2>Links für deine Hausübungen</h2><p class="note">Jede Hausübung hat einen eigenen Link. Wähle bei Bedarf eine Abgabefrist – der Link darunter ändert sich dann automatisch. Diesen Link stellst du in die edhu-Aufgabe. Nur Links von dieser Seite funktionieren; wird die Frist in der Adresse verändert, wird der Link ungültig. Die zuletzt gewählte Frist merkt sich diese Seite. <b>Schularbeit:</b> Trag bei jeder Unit den Schularbeitstermin ein – dann können die Kinder nach Fristende bis 1 Tag vor der Schularbeit, 20:00 Uhr, nacharbeiten (zählt zur Hälfte). <b>Nachfrist für ein einzelnes Kind:</b> späteres Datum wählen, Link kopieren und nur diesem Kind schicken – auch eine wegen Fristende abgeschlossene HÜ öffnet sich damit wieder. ${location.protocol==='file:'?'<br><b>Achtung:</b> Du hast die Datei gerade lokal geöffnet – die richtigen Links siehst du, sobald die Seite online ist.':''}</p>${links}</section>
   <section class="card"><h2>Prüfzeichen kontrollieren</h2>
   <p class="note">Nur nötig, wenn dir eine Ergebniskarte verdächtig vorkommt. Trag die Werte genau so ein, wie sie auf der Karte stehen.</p>
   <label>Hausübung<select id="v-hw" class="input">${unitOpts}</select></label>
@@ -1977,6 +2122,7 @@ function renderTeacher(){
   <div class="two"><label>Prozent auf der Karte<input id="v-w" class="input" inputmode="numeric"></label><label>Lernstand<select id="v-l" class="input"><option value="S">🟢 sicher</option><option value="U">🟡 überwiegend sicher</option><option value="B">🟠 braucht noch Übung</option><option value="-">– (nicht fertig / Vokabeltraining)</option></select></label></div>
   <div class="two"><label>Datum und Uhrzeit (z. B. 21.10.2026 14:05)<input id="v-d" class="input"></label><label>Prüfzeichen<input id="v-c" class="input" style="text-transform:uppercase"></label></div>
   <label class="lrsbox"><input type="checkbox" id="v-lrs"> <span>Auf der Karte steht „LRS-Modus“</span></label>
+  <div class="two"><label>Nur bei „↻ Nachgearbeitet“: bei Fristende %<input id="v-lf" class="input" inputmode="numeric"></label><label>… nach dem Nacharbeiten %<input id="v-ln" class="input" inputmode="numeric"></label></div>
   <p><button data-act="verify">Prüfen</button></p><div id="v-out"></div></section>
   <section class="card"><h2>Units und Vorschau</h2><p class="note">Hier siehst du, ob jede Unit-Datei fehlerfrei ist. In der Vorschau kannst du jede Hausübung ohne Zeitvorgabe durchklicken – es wird nichts gespeichert.</p>
   <label class="lrsbox"><input type="checkbox" id="prevlrs"> <span>Vorschau im <b>LRS-Modus</b> (Rechtschreibfehler zählen nicht, Buchstabensalat wird zur Auswahl, Lesetexte mit Vorlese-Knopf)</span></label>
@@ -1986,6 +2132,7 @@ function renderTeacher(){
 function verify(){
   const [uis,h]=$('#v-hw').value.split(':'),U=UNITS[+uis];
   const p={unit:U.id,h,n:$('#v-n').value,k:$('#v-k').value.toUpperCase().replace(/\s+/g,''),wert:+$('#v-w').value,lvl:$('#v-l').value,date:$('#v-d').value.trim().replace(/\s+/g,' '),lrs:!!$('#v-lrs')?.checked};
+  if($('#v-lf')?.value.trim()!==''&&$('#v-lf')){p.lf=+$('#v-lf').value;p.ln=+$('#v-ln').value}
   const ok=sig(p)===$('#v-c').value.trim().toUpperCase();
   $('#v-out').innerHTML=ok?'<div class="fb good">✓ Das Prüfzeichen passt – die Karte ist echt.</div>':'<div class="fb bad">✗ Das Prüfzeichen passt nicht. Entweder wurde ein Wert falsch abgetippt oder die Karte wurde verändert.</div>';
 }
@@ -2285,14 +2432,14 @@ document.addEventListener('click',e=>{
       else{if(!simLast)return;name=simLast.name;k=simLast.k;simSkip.add(userKey(name,k))}
       pendingUser={name,k};if(b.dataset.h==='V')startVocab(+b.dataset.u);else startHW(+b.dataset.u,+b.dataset.h);return}
     case'start':if(b.dataset.h==='V')startVocab(+b.dataset.u);else startHW(+b.dataset.u,+b.dataset.h);return;
-    case'vresume':if(cur?.v){if(!cur.preview&&!cur.v.submitted&&vOver()){vSubmit('vdeadline');return}lastActivity=Date.now();cur.v.sessionSec=cur.v.sessionSec||0;view='vocab';if(!cur.v.cur)vNextTask();else{render();window.scrollTo(0,0)}}return;
+    case'vresume':if(cur?.v){if(!cur.preview&&!cur.v.submitted&&vOver()){vSubmit(vCloseStatus());return}lastActivity=Date.now();cur.v.sessionSec=cur.v.sessionSec||0;view='vocab';if(!cur.v.cur)vNextTask();else{render();window.scrollTo(0,0)}}return;
     case'vpreview':startVocabPreview(+b.dataset.u);return;
     case'asuser':{const u=store.users[b.dataset.key];if(!u||!FOCUS)return;$('#name').value=u.name;$('#klasse').value=u.klasse;if(FOCUS.h==='V')startVocab(FOCUS.ui);else startHW(FOCUS.ui,FOCUS.h);return}
     case'vlist':cardData=+b.dataset.u;view='vlist';render();window.scrollTo(0,0);return;
     case'home':save();cur=null;view='home';render();window.scrollTo(0,0);return;
     case'endconfirm':if(cur&&view==='endask'&&cur.d&&!cur.d.finished)endHW('early');return;
     case'pause':if(cur&&(view==='task'||view==='endask')){cur.d.stepSec=0;clockState='';save();view='paused';render();window.scrollTo(0,0)}return;
-    case'resume':if(cur){if(cur.d.deadline&&Date.now()>cur.d.deadline){endHW('deadline');return}lastActivity=Date.now();view='task';render();window.scrollTo(0,0)}return;
+    case'resume':if(cur){if(hwClosed(cur.d)){endHW(closeStatus(cur.d));return}lastActivity=Date.now();view='task';render();window.scrollTo(0,0)}return;
     case'teacher':cur=null;view='teacher';render();window.scrollTo(0,0);return;
     case'p-open':if(cur?.d?.result){pState();cur.pList=true;view='practice';render();window.scrollTo(0,0)}return;
     case'p-go':if(cur?.d?.result){const P=pState();cur.pList=false;if(!P.cur||P.cur.st.done)pNext();else{render();window.scrollTo(0,0)}}return;
@@ -2300,6 +2447,7 @@ document.addEventListener('click',e=>{
     case'p-card':if(cur?.d?.result){cardData=cur.d.result;view='card';render();window.scrollTo(0,0)}return;
     case'preview':startPreview(+b.dataset.u,+b.dataset.h);return;
     case'verify':verify();return;
+    case'late-start':lateStart();return;
     case'saveimg':saveImage();return;
     case'copylink':{const l=b.dataset.link;const ok=()=>{b.textContent='✓ Kopiert';setTimeout(()=>b.textContent='Kopieren',1500)};
       if(navigator.clipboard?.writeText)navigator.clipboard.writeText(l).then(ok,()=>{b.previousElementSibling?.querySelector('input')?.select()});else{b.previousElementSibling?.querySelector('input')?.select();document.execCommand('copy');ok()}return}
@@ -2317,8 +2465,10 @@ document.addEventListener('click',e=>{
       case'sy-add':case'sy-rem':case'sy-check':sylAct(act,i,j);return;
       case'typed-idk':vIdk();return;
       case'vpause':v.stepSec=0;clockState='';save();view='vpause';render();window.scrollTo(0,0);return;
+      case'late-start':lateStart();return;
       case'vcard':cardData=v.submitted;view='card';render();window.scrollTo(0,0);return;
       case'vsubmit':{const s=vStats(v,cur.unit);if(cur.preview){vSubmit('voc');return}
+        if(v.late){if(confirm(`Bei Fristende hattest du ${v.late.f} %, jetzt ${s.pct} %.\nWertung (Nachgearbeitetes zählt zur Hälfte): ${lateWert(Math.min(v.late.f,s.pct),s.pct)} %.\n\nJetzt abgeben?`))vSubmit('vlate');return}
         const txt=s.sp?`Du hast ${s.pct} % erreicht.\n\nVon ${s.N} Wörtern hast du ${s.dv.map((_,k)=>`${s.dd[k]} an ${k+1} ${k?'Tagen':'Tag'}`).reverse().join(', ')} gewusst.\n\nDu kannst an einem anderen Tag weiterüben und danach noch einmal abgeben – lade dann die neue Karte hoch.\n\nJetzt abgeben?`
           :`Du hast ${s.pct} % erreicht (${s.c[4]} von ${s.N} Wörtern sicher).\n\nWenn du abgibst, wird deine Ergebniskarte festgehalten. Du kannst danach weiterüben, aber die Karte ändert sich nicht mehr.\n\nJetzt abgeben?`;
         if(confirm(txt))vSubmit('voc');return}
@@ -2394,8 +2544,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('input',e=>{
   const t=e.target;
   if(t.id==='name'||t.id==='klasse'){renderHWList();return}
-  if(t.classList?.contains('dl')){const U=UNITS[+t.dataset.u],v=t.value;try{localStorage.setItem(TKEY_DL+U.id+':'+t.dataset.h,v)}catch(e){}const bis=v?v.replace(/[-T:]/g,''):'';const l=hwLink(U,t.dataset.h==='V'?'V':+t.dataset.h,bis);
-    const box=t.closest('.linkbox');box.querySelector('.linkout').value=l;box.querySelector('[data-act=copylink]').dataset.link=l;return}
+  if(t.classList?.contains('dl')){const U=UNITS[+t.dataset.u];try{localStorage.setItem(TKEY_DL+U.id+':'+t.dataset.h,t.value)}catch(e){}updLink(t);updSa(t.dataset.u);return}
+  if(t.classList?.contains('sa')){const U=UNITS[+t.dataset.u];try{localStorage.setItem(TKEY_SA+U.id,t.value)}catch(e){}updSa(t.dataset.u);return}
   if(t.classList?.contains('clz')&&cur&&(view==='task'||view==='practice')){const st=currentTask().st;if(!st.done){st.vals[+t.dataset.i]=t.value;saveSoon()}return}
   if(t.id!=='answer'||!cur||(view!=='task'&&view!=='vocab'&&view!=='practice'))return;
   const st=view==='vocab'?cur.v.cur.st:currentTask().st;if(st.done)return;
@@ -2429,16 +2579,18 @@ function loadUnits(done){
 }
 let FOCUS=null;
 // Links sind signiert: Wer unit, hue oder bis in der Adresse ändert, macht den Link ungültig.
-const linkSig=(id,h,bis)=>cyrb53([CONFIG.secret,'link',id,h,bis||''].join('|')).toString(36).slice(-6);
-function hwLink(U,h,bis){return location.href.split('#')[0].split('?')[0]+'?unit='+encodeURIComponent(U.id)+'&hue='+h+(bis?'&bis='+bis:'')+'&s='+linkSig(U.id,h,bis)}
+// Seit 10.8 kann der Link den Schularbeitstermin enthalten (sa=JJJJMMTT). Links ohne sa behalten genau ihr altes Zeichen.
+const linkSig=(id,h,bis,sa)=>cyrb53([CONFIG.secret,'link',id,h,bis||'',...(sa?['sa',sa]:[])].join('|')).toString(36).slice(-6);
+function hwLink(U,h,bis,sa){return location.href.split('#')[0].split('?')[0]+'?unit='+encodeURIComponent(U.id)+'&hue='+h+(bis?'&bis='+bis:'')+(sa?'&sa='+sa:'')+'&s='+linkSig(U.id,h,bis,sa)}
+function parseSa(x){const m=/^(\d{4})(\d{2})(\d{2})$/.exec(x||'');return m?new Date(+m[1],m[2]-1,+m[3]).getTime():null}
 function parseBis(b){const m=/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})$/.exec(b||'');return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():null}
 $('#foot').textContent='Version '+CONFIG.version;
 loadUnits(()=>{
   const qs=new URLSearchParams(location.search);
   if(qs.has('unit')||qs.has('hue')){
-    const ui=UNITS.findIndex(U=>U.id===qs.get('unit')),hs=qs.get('hue'),h=hs==='V'?'V':+hs,bis=qs.get('bis')||'';
-    const valid=ui>=0&&(h==='V'?!!UNITS[ui].vocab:h>=1&&h<=UNITS[ui].homeworks.length)&&qs.get('s')===linkSig(qs.get('unit'),h,bis)&&(!bis||parseBis(bis));
-    FOCUS=valid?{ui,h,deadline:bis?parseBis(bis):null}:{bad:true};
+    const ui=UNITS.findIndex(U=>U.id===qs.get('unit')),hs=qs.get('hue'),h=hs==='V'?'V':+hs,bis=qs.get('bis')||'',sa=qs.get('sa')||'';
+    const valid=ui>=0&&(h==='V'?!!UNITS[ui].vocab:h>=1&&h<=UNITS[ui].homeworks.length)&&qs.get('s')===linkSig(qs.get('unit'),h,bis,sa)&&(!bis||parseBis(bis))&&(!sa||parseSa(sa));
+    FOCUS=valid?{ui,h,deadline:bis?parseBis(bis):null,sa:sa||null}:{bad:true};
   }
   if(new URLSearchParams(location.search).get('lehrer')==='1')view='teacher';
   render();
