@@ -21,7 +21,7 @@ Der Lerntrainer besteht aus:
 - **③ Übersicht:** alle Termine beider Klassen nebeneinander – Schularbeit, jede HÜ, Vokabeln. Rot = bitte prüfen. Ein Blick hier, bevor du Links verschickst.
 - Die Seite merkt sich Schularbeiten und Fristen (in diesem Browser – auf einem anderen Computer musst du sie neu eintragen). Die Klassen stehen in `index.html` unter `CONFIG.classes`.
 - **Klasse im Link:** Ein Link für die 2B hat bei den Kindern „2B“ schon eingetragen und zeigt „Klasse 2B“. Tippt ein Kind eine andere Klasse ein, kommt: „Dieser Link ist für die Klasse 2B … frag Herrn Wallner nach dem richtigen Link.“ So fällt ein vertauschter Link sofort auf. Wer mit dieser HÜ auf dem Gerät schon begonnen hat, kommt aber immer an seinen eigenen Stand. Nur Links von der Lehrerseite funktionieren – wer Frist, Klasse oder Termin in der Adresse ändert, macht den Link ungültig. Alte Links ohne Klasse funktionieren weiter.
-- ob alle Units fehlerfrei sind,
+- ob alle Units fehlerfrei sind, und (ab 10.10) ob die **Beispielsätze nur bekannte Wörter** enthalten: Die Seite listet Wörter, die weder im eingebauten Grundwortschatz noch in dieser oder einer früheren Unit stehen („💡 … kennen die Kinder vielleicht noch nicht: wallet (police station) …“). Das ist ein Hinweis, kein Fehler.
 - die **Vorschau** jeder HÜ (ohne Zeitvorgabe, nichts wird gespeichert),
 - die Kontrolle von **Prüfzeichen**.
 
@@ -441,3 +441,4 @@ Pro Schritt höchstens 3–4 Zeilen. In `check`/`why` keine Sternchen-Formatieru
 10. Unit-weit `distract` mit 3–5 typischen Fehlerwörtern der Grammatik angeben (z. B. `to`, `wears`, `going`).
 11. Zum Schluss prüfen: Jede `w`-id existiert in `words`, jede `reading`- und `scene`-id existiert, Regex-Zeichen sind in JavaScript-Strings verdoppelt (`\\b`).
 12. **Kein Wort abfragen, bevor es beigebracht wurde.** Neue Wörter stehen in jeder HÜ zuerst in einem Lerncoach (Wort mit Bild/Emoji und Bedeutung zeigen → am Bild oder im Satz erkennen → mit Hilfe selbst schreiben; `w` am Coach = alle Wörter dieser Schritte). Erst danach kommen Zuordnen, Lücken, Buchstabensalat usw. Muster: Unit 5, „Gebäude in der Stadt“.
+13. **Beispielsätze nur mit Wörtern, die die Kinder kennen** (Grundwortschatz und Wörter dieser oder früherer Units). Ein Satz wie „I want to open an account at the ___“ scheitert nicht am gesuchten Wort, sondern an „account“ – das frustriert. Lieber kurz und einfach: „I need money. Let’s go to the ___.“ Die Lehrerseite listet verdächtige Wörter; bei Sätzen in `vocab` und `words` muss diese Liste leer sein. Der Satz muss das gesuchte Wort trotzdem eindeutig machen (keine der falschen Auswahlmöglichkeiten darf passen).
