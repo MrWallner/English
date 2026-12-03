@@ -15,17 +15,19 @@ Der Lerntrainer besteht aus:
 4. **Settings → Pages** → bei „Branch“ `main` und `/ (root)` wählen → Save.
 5. Nach 1–2 Minuten erscheint dort deine Adresse, z. B. `https://deinname.github.io/englisch/`.
 
-**Deine Lehrerseite:** dieselbe Adresse mit `?lehrer=1` am Ende öffnen.
-Dort findest du:
-- **für jede Hausübung einen eigenen Link** mit Kopieren-Knopf – diesen Link stellst du in die jeweilige edhu-Aufgabe. Wer ihn öffnet, sieht nur diese eine HÜ.
-- ein Feld **Abgabefrist** pro HÜ: Datum und Uhrzeit wählen, dann ändert sich der Link automatisch. Für eine andere Klasse mit anderer Frist einfach ein anderes Datum wählen und neu kopieren. Nur Links von der Lehrerseite funktionieren – wer die Frist in der Adresse ändert, macht den Link ungültig.
+**Deine Lehrerseite:** dieselbe Adresse mit `?lehrer=1` am Ende öffnen. Sie ist in Schritte gegliedert (ab Version 10.9):
+- **① Schularbeiten:** Jede Schularbeit ist ein Eintrag: **Nummer** (1., 2., …), **welche Units dazugehören** (Häkchen) und das **Datum für jede Klasse** (2B und 2D in eigenen, farbigen Feldern). Darunter steht, bis wann die Kinder nacharbeiten können (1 Tag vor der Schularbeit, 20:00). Fehlt etwas oder ist eine Unit bei zwei Schularbeiten angehakt, steht dort ⚠.
+- **② Links verschicken:** oben zwei Reiter **2B** (blau) und **2D** (grün). Jede Klasse hat **eigene Fristen und eigene Links**; jeder Link ist mit der Klasse beschriftet („📋 2B-Link kopieren“, nach dem Kopieren „✓ Kopiert: 2B · HÜ 8“). Frist wählen → Link kopieren → in die edhu-Aufgabe **dieser** Klasse stellen. Unter jeder Frist warnt die Seite, wenn sie in der Vergangenheit liegt, früher als die vorige HÜ ist oder nach dem Ende fürs Nacharbeiten.
+- **③ Übersicht:** alle Termine beider Klassen nebeneinander – Schularbeit, jede HÜ, Vokabeln. Rot = bitte prüfen. Ein Blick hier, bevor du Links verschickst.
+- Die Seite merkt sich Schularbeiten und Fristen (in diesem Browser – auf einem anderen Computer musst du sie neu eintragen). Die Klassen stehen in `index.html` unter `CONFIG.classes`.
+- **Klasse im Link:** Ein Link für die 2B hat bei den Kindern „2B“ schon eingetragen und zeigt „Klasse 2B“. Tippt ein Kind eine andere Klasse ein, kommt: „Dieser Link ist für die Klasse 2B … frag Herrn Wallner nach dem richtigen Link.“ So fällt ein vertauschter Link sofort auf. Wer mit dieser HÜ auf dem Gerät schon begonnen hat, kommt aber immer an seinen eigenen Stand. Nur Links von der Lehrerseite funktionieren – wer Frist, Klasse oder Termin in der Adresse ändert, macht den Link ungültig. Alte Links ohne Klasse funktionieren weiter.
 - ob alle Units fehlerfrei sind,
 - die **Vorschau** jeder HÜ (ohne Zeitvorgabe, nichts wird gespeichert),
 - die Kontrolle von **Prüfzeichen**.
 
 Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraft zu verwenden.
 
-**Nachfrist für einzelne Kinder (z. B. krank):** Auf der Lehrerseite bei der HÜ ein späteres Datum wählen, Link kopieren und nur diesem Kind schicken. Das Kind macht genau dort weiter, wo es war. Auch eine HÜ, die wegen Fristende schon mit „Frist abgelaufen“ abgeschlossen wurde, öffnet sich mit dem neuen Link wieder (nicht aber eine, die das Kind selbst vorzeitig abgegeben oder fertig gemacht hat). Achtung umgekehrt: Ein Link mit einem schon vergangenen Datum schließt eine begonnene HÜ – der richtige Link öffnet sie wieder, der Fortschritt bleibt. Das Datum auf der Karte ist durch das Prüfzeichen geschützt, eine Abgabe mit Nachfrist erkennst du also am Datum.
+**Nachfrist für einzelne Kinder (z. B. krank):** Auf der Lehrerseite im Reiter seiner Klasse bei der HÜ ein späteres Datum wählen, Link kopieren und nur diesem Kind schicken. Das Kind macht genau dort weiter, wo es war. Auch eine HÜ, die wegen Fristende schon mit „Frist abgelaufen“ abgeschlossen wurde, öffnet sich mit dem neuen Link wieder (nicht aber eine, die das Kind selbst vorzeitig abgegeben oder fertig gemacht hat). Achtung umgekehrt: Ein Link mit einem schon vergangenen Datum schließt eine begonnene HÜ – der richtige Link öffnet sie wieder, der Fortschritt bleibt. Das Datum auf der Karte ist durch das Prüfzeichen geschützt, eine Abgabe mit Nachfrist erkennst du also am Datum.
 
 **Hilfen für die Kinder:** 30 Minuten vor Fristende warnt die Uhrzeile („⚠ Abgabe endet um 20:00“), am Abgabetag auch die Startseite. Name und Klasse der letzten Eingabe sind vorausgefüllt. Wer auf dem Gerät schon begonnen hat, kann auf der Startseite auf seinen Namen tippen („Schon begonnen auf diesem Gerät“). Abgekürzte Vor- oder Nachnamen („Hans Z.“, „H. Zimmermann“) werden abgelehnt. Tippt ein Kind einen Namen, der einem gespeicherten ähnelt (andere Reihenfolge, Tippfehler, Spitzname), fragt das Programm „Bist du …?“ – so beginnt niemand wegen eines anders geschriebenen Namens von vorn. Beim Lesen eines Textes pausiert die Uhr erst nach 4 Minuten ohne Berührung (sonst nach 90 Sekunden, bei Schreibaufgaben nach 2,5 Minuten). Vorgelesen wird nur mit einer englischen Stimme; hat ein Gerät keine, werden Höraufgaben weggelassen. Auf der Ergebniskarte fehlt der Kopf der Seite, damit sie auch auf kleinen Handys ganz auf einen Screenshot passt.
 
@@ -33,7 +35,7 @@ Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraf
 
 **Was die Kinder am Ende abgeben:** eine Ergebniskarte (Screenshot) mit einem dieser Köpfe:
 - **✓ Hausübung erledigt** – 100 %, mit Lernstand aus der Lernkontrolle
-- **⏹ Vorzeitig beendet** – das Kind hat über „Vorzeitig abgeben“ selbst abgeschlossen; die Karte zeigt den erreichten Prozentwert
+- **⏹ Vorzeitig beendet** – das Kind hat über „Vorzeitig abgeben“ selbst abgeschlossen; die Karte zeigt den erreichten Prozentwert. **Ab 10.9:** Solange die Frist läuft, kann es unter der Karte „▶ Weitermachen“ tippen (mit Rückfrage) und genau dort weiterarbeiten – es zählt voll. Am Ende gibt es eine neue Karte; es zählt die neueste. Nach Fristende geht es nur noch über Nacharbeiten (zählt zur Hälfte).
 - **⏰ Frist abgelaufen** – nicht fertig geworden; nach Fristende wird automatisch mit dem erreichten Prozentwert abgeschlossen
 
 **Was die Karte bedeutet:**
@@ -68,10 +70,11 @@ Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraf
 **Nach Fristende – Nacharbeiten (ab Version 10.7):** Ist die Frist abgelaufen, sehen die Kinder ihre Ergebniskarte (mit „Frist abgelaufen“) und darunter den Knopf **„Jetzt nacharbeiten“**. Sie machen dort weiter, wo sie waren – der bisherige Fortschritt bleibt. Was nach Fristende dazukommt, **zählt zur Hälfte**: Wertung = Stand bei Fristende + (neuer Stand − Stand bei Fristende) ÷ 2. Beispiel: 73 % bei Fristende, danach 100 % → **Wertung 87 %**. Gilt für HÜs und Vokabeltraining; wer noch gar nicht begonnen hatte, startet mit 0 % bei Fristende.
 - Die neue Karte heißt „↻ Nachgearbeitet“ (bzw. „↻ Vokabeln nachgearbeitet“) und zeigt groß die Wertung, darunter „Bei Fristende X % · nach dem Nacharbeiten Y %“. Beide Werte sind durch das Prüfzeichen geschützt (Lehrerseite: Felder „bei Fristende“/„nach Nacharbeiten“ ausfüllen).
 - Abgabe der nachgearbeiteten Karte: Screenshot **über Teams an Herrn Wallner** (Text in `CONFIG.lateSend`).
-- **Schluss fürs Nacharbeiten (ab 10.8): 1 Tag vor der Schularbeit, 20:00 Uhr.** Den Schularbeitstermin trägst du auf der **Lehrerseite** bei jeder Unit ein (Feld „📝 Schularbeit am“, oben in der Unit, über den HÜ-Links). Der Termin kommt – wie die Frist – signiert in alle Links dieser Unit; darunter steht, bis wann Nacharbeiten möglich ist. Die Seite merkt sich den Termin. Danach Links neu kopieren und in edhu ersetzen.
-  - Das Gerät des Kindes merkt sich den Termin beim Öffnen eines solchen Links – für diese Unit und für **alle älteren Units, die noch keinen Termin haben** (die Schularbeit umfasst auch den Stoff davor). Darum gilt der Termin z. B. auch für die alten Links von Unit 3 und 4, ohne dass du sie neu verschicken musst – sobald das Kind auf diesem Gerät einen neuen Link mit Termin geöffnet hat.
+- **Schluss fürs Nacharbeiten: 1 Tag vor der Schularbeit, 20:00 Uhr.** Die Schularbeit trägst du auf der Lehrerseite unter **① Schularbeiten** ein (Nummer, Units, Datum je Klasse). Termin, Nummer und die Liste der Units kommen signiert in alle Links dieser Units und dieser Klasse. Danach Links neu kopieren und in edhu ersetzen.
+  - Öffnet ein Kind einen solchen Link, merkt sich sein Gerät die Schularbeit für **alle Units dieser Schularbeit**. Darum gilt der Schluss auch für die alten Links dieser Units (z. B. Unit 3 und 4), ohne dass du sie neu verschicken musst.
+  - Die Kinder sehen „📅 2. Schularbeit Do., 17.12. – noch 14 Tage“ und „Nacharbeiten bis Mi., 16.12., 20:00 Uhr“.
   - Ohne bekannten Termin ist Nacharbeiten ohne Schlussdatum möglich.
-  - Wird die Schularbeit verschoben: neuen Termin eintragen und die Links dieser Unit neu verschicken (der neueste Link gilt).
+  - Wird die Schularbeit verschoben: Datum ändern und die Links neu verschicken (der zuletzt geöffnete Link gilt).
   - Nach dem Schluss kann niemand mehr nacharbeiten; wer gerade dabei war, bekommt automatisch die Karte „↻ Nachgearbeitet“ mit dem erreichten Stand. Die Karte bleibt abrufbar.
 - Gibst du einem Kind per neuem Link eine **Nachfrist**, zählt das wieder als pünktlich (keine Halbierung).
 
@@ -80,7 +83,7 @@ Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraf
 - Intern: zur Hälfte erledigte Aufgaben (Nachgearbeitetes zählt hier voll – es geht ums Können, nicht um die Note), zur Hälfte das Ergebnis der Lernkontrolle, das durch Nachüben der unsicheren Wörter/Regeln steigt. Beim Vokabeltraining = Vokabelstand. Sterne ab 81, 91 und 100.
 - Nur für die Kinder; die Ergebniskarte und das Prüfzeichen ändern sich dadurch nicht.
 
-**Fortschritt bleibt erhalten:** Neue Versionen ändern nichts am gespeicherten Stand der Kinder (geprüft: Stand aus Version 10.6 → 10.8, begonnene HÜs, fertige Karten samt Prüfzeichen und Vokabeltraining unverändert). Alte Links ohne Schularbeitstermin bleiben gültig.
+**Fortschritt bleibt erhalten:** Neue Versionen ändern nichts am gespeicherten Stand der Kinder (geprüft: Stand aus Version 10.6 → 10.9, begonnene HÜs, fertige Karten samt Prüfzeichen und Vokabeltraining unverändert). Alte Links ohne Schularbeitstermin bleiben gültig.
 
 Hinweis: Die Frist wird mit der Uhr des Geräts geprüft. Datum und Uhrzeit auf der Karte sind durch das Prüfzeichen geschützt – eine verspätete Abgabe ist also sichtbar.
 
