@@ -16,14 +16,25 @@ Der Lerntrainer besteht aus:
 5. Nach 1–2 Minuten erscheint dort deine Adresse, z. B. `https://deinname.github.io/englisch/`.
 
 **Deine Lehrerseite:** dieselbe Adresse mit `?lehrer=1` am Ende öffnen. Sie ist in Schritte gegliedert (ab Version 10.9):
-- **① Schularbeiten:** Jede Schularbeit ist ein Eintrag: **Nummer** (1., 2., …), **welche Units dazugehören** (Häkchen) und das **Datum für jede Klasse** (2B und 2D in eigenen, farbigen Feldern). Darunter steht, bis wann die Kinder nacharbeiten können (1 Tag vor der Schularbeit, 20:00). Fehlt etwas oder ist eine Unit bei zwei Schularbeiten angehakt, steht dort ⚠.
+- **① Schularbeiten:** Jede Schularbeit ist ein Eintrag: **Nummer** (1., 2., …), **welche Units dazugehören** (Häkchen) und das **Datum für jede Klasse** (2B und 2D in eigenen, farbigen Feldern). Darunter steht, bis wann die Kinder nacharbeiten können (1 Tag vor der Schularbeit, 20:00). Fehlt etwas oder ist eine Unit bei zwei Schularbeiten angehakt, steht dort ⚠. **Ab 10.12 kommen die Schularbeiten in die Datei `schularbeiten.js` auf GitHub** – siehe „So trägst du eine Schularbeit ein“ gleich unten.
 - **② Links verschicken:** oben zwei Reiter **2B** (blau) und **2D** (grün). Jede Klasse hat **eigene Fristen und eigene Links**; jeder Link ist mit der Klasse beschriftet („📋 2B-Link kopieren“, nach dem Kopieren „✓ Kopiert: 2B · HÜ 8“). Frist wählen → Link kopieren → in die edhu-Aufgabe **dieser** Klasse stellen. Unter jeder Frist warnt die Seite, wenn sie in der Vergangenheit liegt, früher als die vorige HÜ ist oder nach dem Ende fürs Nacharbeiten.
 - **③ Übersicht:** alle Termine beider Klassen nebeneinander – Schularbeit, jede HÜ, Vokabeln. Rot = bitte prüfen. Ein Blick hier, bevor du Links verschickst.
-- Die Seite merkt sich Schularbeiten und Fristen (in diesem Browser – auf einem anderen Computer musst du sie neu eintragen). Die Klassen stehen in `index.html` unter `CONFIG.classes`.
+- Die Seite merkt sich die Fristen in diesem Browser (auf einem anderen Computer neu wählen). Die Schularbeiten kommen aus der Datei `schularbeiten.js` und sind deshalb auf jedem Computer da. Die Klassen stehen in `index.html` unter `CONFIG.classes`.
 - **Klasse im Link:** Ein Link für die 2B hat bei den Kindern „2B“ schon eingetragen und zeigt „Klasse 2B“. Tippt ein Kind eine andere Klasse ein, kommt: „Dieser Link ist für die Klasse 2B … frag Herrn Wallner nach dem richtigen Link.“ So fällt ein vertauschter Link sofort auf. Wer mit dieser HÜ auf dem Gerät schon begonnen hat, kommt aber immer an seinen eigenen Stand. Nur Links von der Lehrerseite funktionieren – wer Frist, Klasse oder Termin in der Adresse ändert, macht den Link ungültig. Alte Links ohne Klasse funktionieren weiter.
 - ob alle Units fehlerfrei sind, und (ab 10.10) ob die **Beispielsätze nur bekannte Wörter** enthalten: Die Seite listet Wörter, die weder im eingebauten Grundwortschatz noch in dieser oder einer früheren Unit stehen („💡 … kennen die Kinder vielleicht noch nicht: wallet (police station) …“). Das ist ein Hinweis, kein Fehler.
 - die **Vorschau** jeder HÜ (ohne Zeitvorgabe, nichts wird gespeichert),
 - die Kontrolle von **Prüfzeichen**.
+
+**So trägst du eine Schularbeit ein (Schritt für Schritt):**
+1. Lehrerseite öffnen (`?lehrer=1`), oben **① Schularbeiten**.
+2. Nummer wählen (z. B. **2**), die Units anhaken, die zur Schularbeit kommen, und bei **2B** und **2D** das Datum eintragen.
+3. Kontrollieren: Unter jedem Datum steht „Nacharbeiten bis …“, unten „✓ Alles eingetragen“.
+4. Oben erscheint ein oranger Kasten „⚠ Noch nicht auf GitHub“. Tippe dort auf **📥 Datei für GitHub herunterladen**. Dein Browser speichert die Datei `schularbeiten.js` (meist im Ordner „Downloads“).
+5. github.com → Repository **English** → **Add file → Upload files** → `schularbeiten.js` hineinziehen → **Commit changes**. Die Datei gehört in den **Hauptordner**, also dorthin, wo auch `index.html` liegt – **nicht** in `units`. Heißt die Datei „schularbeiten (1).js“, vorher in `schularbeiten.js` umbenennen. Gibt es sie schon, wird sie ersetzt.
+6. Nach ein paar Minuten die Lehrerseite neu laden (Strg+F5). Statt des orangen Kastens steht jetzt grün **„✓ Diese Schularbeiten sind auf GitHub“**. Ab jetzt gelten die Termine für alle Kinder – auch mit alten Links.
+7. Wird eine Schularbeit verschoben oder kommt eine neue dazu: auf der Lehrerseite ändern, Schritte 4–6 wiederholen.
+
+Fehlt die Datei, funktioniert alles weiter; dann gilt nur der Termin, der in einem Link steht. Änderungen, die du noch nicht hochgeladen hast, merkt sich die Seite in diesem Browser; mit „Änderungen verwerfen“ holst du den Stand von GitHub zurück.
 
 Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraft zu verwenden.
 
@@ -79,11 +90,11 @@ Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraf
 **Nach Fristende – Nacharbeiten (ab Version 10.7):** Ist die Frist abgelaufen, sehen die Kinder ihre Ergebniskarte (mit „Frist abgelaufen“) und darunter den Knopf **„Jetzt nacharbeiten“**. Sie machen dort weiter, wo sie waren – der bisherige Fortschritt bleibt. Was nach Fristende dazukommt, **zählt zur Hälfte**: Wertung = Stand bei Fristende + (neuer Stand − Stand bei Fristende) ÷ 2. Beispiel: 73 % bei Fristende, danach 100 % → **Wertung 87 %**. Gilt für HÜs und Vokabeltraining; wer noch gar nicht begonnen hatte, startet mit 0 % bei Fristende.
 - Die neue Karte heißt „↻ Nachgearbeitet“ (bzw. „↻ Vokabeln nachgearbeitet“) und zeigt groß die Wertung, darunter „Bei Fristende X % · nach dem Nacharbeiten Y %“. Beide Werte sind durch das Prüfzeichen geschützt (Lehrerseite: Felder „bei Fristende“/„nach Nacharbeiten“ ausfüllen).
 - Abgabe der nachgearbeiteten Karte: Screenshot **über Teams an Herrn Wallner** (Text in `CONFIG.lateSend`).
-- **Schluss fürs Nacharbeiten: 1 Tag vor der Schularbeit, 20:00 Uhr.** Die Schularbeit trägst du auf der Lehrerseite unter **① Schularbeiten** ein (Nummer, Units, Datum je Klasse). Termin, Nummer und die Liste der Units kommen signiert in alle Links dieser Units und dieser Klasse. Danach Links neu kopieren und in edhu ersetzen.
-  - Öffnet ein Kind einen solchen Link, merkt sich sein Gerät die Schularbeit für **alle Units dieser Schularbeit**. Darum gilt der Schluss auch für die alten Links dieser Units (z. B. Unit 3 und 4), ohne dass du sie neu verschicken musst.
+- **Schluss fürs Nacharbeiten: 1 Tag vor der Schularbeit, 20:00 Uhr.** Die Schularbeit trägst du auf der Lehrerseite unter **① Schularbeiten** ein und lädst die Datei `schularbeiten.js` hoch (siehe oben). Dann kennt jedes Gerät den Termin – bei neuen **und alten** Links. Welche Klasse ein Kind ist, nimmt das Programm aus seiner Eingabe.
+  - Zusätzlich stehen Termin, Nummer und Units signiert in den neu kopierten Links (Reserve, falls die Datei fehlt). Gilt die Datei, hat sie Vorrang.
   - Die Kinder sehen „📅 2. Schularbeit Do., 17.12. – noch 14 Tage“ und „Nacharbeiten bis Mi., 16.12., 20:00 Uhr“.
-  - Ohne bekannten Termin ist Nacharbeiten ohne Schlussdatum möglich.
-  - Wird die Schularbeit verschoben: Datum ändern und die Links neu verschicken (der zuletzt geöffnete Link gilt).
+  - Ohne bekannten Termin ist Nacharbeiten ohne Schlussdatum möglich; die Kinder sehen dann einfach kein Datum (nicht „ohne Schlussdatum“).
+  - Wird die Schularbeit verschoben: Datum auf der Lehrerseite ändern und `schularbeiten.js` neu hochladen. Links musst du nicht neu verschicken.
   - Nach dem Schluss kann niemand mehr nacharbeiten; wer gerade dabei war, bekommt automatisch die Karte „↻ Nachgearbeitet“ mit dem erreichten Stand. Die Karte bleibt abrufbar.
 - Gibst du einem Kind per neuem Link eine **Nachfrist**, zählt das wieder als pünktlich (keine Halbierung).
 
@@ -92,7 +103,7 @@ Die Adresse ohne Zusatz zeigt den Kindern nur den Hinweis, den Link der Lehrkraf
 - Intern: zur Hälfte erledigte Aufgaben (Nachgearbeitetes zählt hier voll – es geht ums Können, nicht um die Note), zur Hälfte das Ergebnis der Lernkontrolle, das durch Nachüben der unsicheren Wörter/Regeln steigt. Beim Vokabeltraining = Vokabelstand. Sterne ab 81, 91 und 100.
 - Nur für die Kinder; die Ergebniskarte und das Prüfzeichen ändern sich dadurch nicht.
 
-**Fortschritt bleibt erhalten:** Neue Versionen ändern nichts am gespeicherten Stand der Kinder (geprüft: Stand aus Version 10.6 → 10.10, begonnene HÜs, fertige Karten samt Prüfzeichen und Vokabeltraining unverändert). Alte Links ohne Schularbeitstermin bleiben gültig.
+**Fortschritt bleibt erhalten:** Neue Versionen ändern nichts am gespeicherten Stand der Kinder (geprüft: Stand aus Version 10.6 → 10.12, begonnene HÜs, fertige Karten samt Prüfzeichen und Vokabeltraining unverändert). Alte Links ohne Schularbeitstermin bleiben gültig.
 
 Hinweis: Die Frist wird mit der Uhr des Geräts geprüft. Datum und Uhrzeit auf der Karte sind durch das Prüfzeichen geschützt – eine verspätete Abgabe ist also sichtbar.
 

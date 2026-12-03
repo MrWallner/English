@@ -244,7 +244,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.11'
+  version: '10.12'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -599,7 +599,7 @@ function startHW(ui,h){
   if(!cur.d){
     if(dl&&Date.now()>dl){
       if(!lateOpen(U,u)){save();cur=null;alert(`Die Abgabefrist ist am ${fmtDeadline(dl)} abgelaufen, und Nacharbeiten ist nicht mehr möglich.`);return}
-      if(!confirm(`Die Abgabefrist ist am ${fmtDeadline(dl)} abgelaufen.\n\nDu kannst die Hausübung nacharbeiten (${lateUntilText(U,u)}). Was du jetzt erledigst, zählt zur Hälfte.\n\nJetzt nacharbeiten?`)){cur=null;return}
+      if(!confirm(`Die Abgabefrist ist am ${fmtDeadline(dl)} abgelaufen.\n\nDu kannst die Hausübung nacharbeiten${finalEnd(U,u)?` (${lateUntilText(U,u)})`:''}. Was du jetzt erledigst, zählt zur Hälfte.\n\nJetzt nacharbeiten?`)){cur=null;return}
       cur.d=u.units[U.id][h]=newSession();buildHW(cur.d,U,h);cur.d.late={f:0,at:Date.now()};
     }else{cur.d=u.units[U.id][h]=newSession();buildHW(cur.d,U,h)}
   }
@@ -868,8 +868,14 @@ const finishHW=()=>endHW('done');
    schon verschickte Links ohne Termin. Ohne bekannten Termin: Nacharbeiten ohne Schlussdatum.
    Eine Nachfrist der Lehrkraft (Link mit späterer Frist) gilt als pünktlich. */
 const focusSaFor=U=>FOCUS&&!FOCUS.bad&&FOCUS.sa&&(UNITS[FOCUS.ui]===U||FOCUS.sau?.includes(U.id));
-function saOf(U,u){if(focusSaFor(U))return FOCUS.sa;return u?.sa?.[U.id]||null}
-function saNo(U,u){if(focusSaFor(U))return FOCUS.san||'';return u?.san?.[U.id]||''}
+// Reihenfolge: Schularbeiten-Datei (aktuellster Stand der Lehrkraft) → Link → auf dem Gerät gemerkt
+function saFileFor(U,u){
+  const k=classNorm(u?.klasse||FOCUS?.k||store.last?.klasse||'');if(!SA_FILE||!k)return null;
+  const E=SA_FILE.find(x=>x.units.includes(U.id));if(!E)return null;
+  const c=Object.keys(E.d).find(x=>classNorm(x)===k);return c&&E.d[c]?{sa:E.d[c].replace(/-/g,''),n:E.n}:null;
+}
+function saOf(U,u){const f=saFileFor(U,u);if(f)return f.sa;if(focusSaFor(U))return FOCUS.sa;return u?.sa?.[U.id]||null}
+function saNo(U,u){const f=saFileFor(U,u);if(f)return f.n;if(focusSaFor(U))return FOCUS.san||'';return u?.san?.[U.id]||''}
 const saDay=(U,u)=>parseSa(saOf(U,u));
 function finalEnd(U,u){const t=saDay(U,u);if(!t)return null;const d=new Date(t);d.setDate(d.getDate()-1);d.setHours(20,0,0,0);return d.getTime()}
 // Schularbeit aus dem Link beim Kind speichern – für alle Units dieser Schularbeit (sau), so gilt sie auch für deren alte Links.
@@ -888,7 +894,7 @@ const lateOpen=(U,u)=>{const fe=finalEnd(U,u);return!fe||Date.now()<=fe};
 const lateWert=(f,n)=>Math.round(f+Math.max(0,n-f)/2);
 const fmtDay=ms=>new Date(ms).toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit'});
 const fmtEnd=ms=>fmtDay(ms)+', '+new Date(ms).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})+' Uhr';
-function lateUntilText(U,u){const fe=finalEnd(U,u);return fe?`bis ${fmtEnd(fe)}`:'ohne Schlussdatum'}
+function lateUntilText(U,u){const fe=finalEnd(U,u);return fe?`bis ${fmtEnd(fe)}`:''}
 // Ist die HÜ zu? Normal: Frist vorbei. Beim Nacharbeiten: Schlussdatum vorbei.
 function hwClosed(d){if(d.late){const fe=finalEnd(cur.unit,cur.u);return!!fe&&Date.now()>fe}return!!d.deadline&&Date.now()>d.deadline}
 const closeStatus=d=>d.late?'late':'deadline';
@@ -2031,7 +2037,7 @@ function startVocab(ui){
   v.sessionSec=0;v.brkAt=null;cur={u,unit:U,ui,h:'V',v,preview:false};v.sessStart=vStats(v,U).c[4];save();
   if(!v.submitted&&vOver()){
     if(Object.keys(v.items).length){vSubmit(vCloseStatus());return}
-    if(!v.late&&lateOpen(U,u)){v.late={f:0,at:Date.now()};save();alert(`Die Abgabefrist ist abgelaufen. Du kannst nacharbeiten (${lateUntilText(U,u)}) – was du jetzt schaffst, zählt zur Hälfte.`)}
+    if(!v.late&&lateOpen(U,u)){v.late={f:0,at:Date.now()};save();alert(`Die Abgabefrist ist abgelaufen. Du kannst nacharbeiten${finalEnd(U,u)?` (${lateUntilText(U,u)})`:''} – was du jetzt schaffst, zählt zur Hälfte.`)}
     else alert('Die Abgabefrist ist abgelaufen. Du kannst trotzdem üben – abgeben geht aber nicht mehr.');
   }
   if(v.submitted&&(!vSpaced(U)||vOver())){cardData=v.submitted;view='card';render();window.scrollTo(0,0);return}
@@ -2176,8 +2182,27 @@ function profileHTML(U){
 const TKEY_DL=CONFIG.storeKey+'-lehrer-frist:',TKEY_SAS=CONFIG.storeKey+'-lehrer-schularbeiten';
 const KL=()=>CONFIG.classes?.length?CONFIG.classes:['2B','2D'];
 let SAS=[];
-function loadSAS(){try{SAS=JSON.parse(localStorage.getItem(TKEY_SAS)||'[]')}catch(e){SAS=[]}if(!Array.isArray(SAS))SAS=[];SAS.forEach(x=>{x.units??=[];x.d??={}})}
-function saveSAS(){try{localStorage.setItem(TKEY_SAS,JSON.stringify(SAS))}catch(e){}}
+// Lehrerseite: Grundlage ist die Datei auf GitHub. Eigene, noch nicht hochgeladene Änderungen liegen in diesem Browser.
+const saReal=L=>(L||[]).filter(x=>x&&(x.n||x.units?.length||Object.values(x.d||{}).some(Boolean)));
+const saJSON=L=>JSON.stringify(saReal(L).map(x=>({n:String(x.n||''),units:[...(x.units||[])].sort(),d:Object.fromEntries(Object.entries(x.d||{}).filter(([,v])=>v).sort())})));
+const saClone=L=>JSON.parse(JSON.stringify(L||[]));
+// Gespeichert wird {data, base}: base = Stand der Datei, auf dem die Änderungen beruhen. Keine eigenen Änderungen → immer die Datei nehmen.
+function loadSAS(){let loc=null;try{loc=JSON.parse(localStorage.getItem(TKEY_SAS)||'null')}catch(e){}
+  if(Array.isArray(loc))loc={data:loc,base:null};   // Format bis 10.11
+  const edited=loc&&saReal(loc.data).length&&saJSON(loc.data)!==loc.base;
+  SAS=edited?loc.data:saClone(SA_FILE);SAS.forEach(x=>{x.units??=[];x.d??={}})}
+const saDone=L=>(L||[]).filter(x=>x.units?.length&&Object.values(x.d||{}).some(Boolean));
+const saDirty=()=>saJSON(saDone(SAS))!==saJSON(saDone(SA_FILE));
+function saFileText(){const L=SAS.filter(x=>x.units.length&&Object.values(x.d).some(Boolean)).map(x=>({n:String(x.n||''),units:x.units,d:Object.fromEntries(Object.entries(x.d).filter(([,v])=>v))}));
+  return`// Schularbeiten für den Englisch-Lerntrainer – erstellt auf der Lehrerseite am ${new Date().toLocaleDateString('de-AT')}.\n// Diese Datei gehört in den Hauptordner auf GitHub (neben index.html). Nicht von Hand ändern – lieber auf der Lehrerseite neu herunterladen.\nregisterSchularbeiten(${JSON.stringify(L,null,2)});\n`}
+function saDownload(){const b=new Blob([saFileText()],{type:'text/javascript'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='schularbeiten.js';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function saStatusHTML(){
+  if(!saDirty())return SA_FILE?`<div class="fb good">✓ Diese Schularbeiten sind auf GitHub (Datei <b>schularbeiten.js</b>). Alle Kinder – auch mit alten Links – sehen diese Termine.</div>`:`<div class="fb">Noch keine Schularbeit eingetragen.</div>`;
+  return`<div class="fb bad"><b>⚠ Noch nicht auf GitHub.</b> Damit die Termine für alle Kinder gelten (auch mit alten Links):<ol class="steps" style="margin:6px 0 4px"><li>Tippe auf <b>📥 Datei für GitHub herunterladen</b>.</li><li>Lade <b>schularbeiten.js</b> auf GitHub in den <b>Hauptordner</b> (dorthin, wo auch index.html liegt) – Anleitung unten.</li><li>Nach ein paar Minuten diese Seite neu laden: Hier steht dann ✓.</li></ol>
+  <p style="margin:8px 0 0"><button data-act="sa-dl">📥 Datei für GitHub herunterladen</button> ${SA_FILE?'<button class="secondary small" data-act="sa-reset">Änderungen verwerfen (Stand von GitHub)</button>':''}</p>
+  <details style="margin-top:8px"><summary class="note">So lädst du die Datei auf GitHub hoch</summary><ol class="steps note" style="margin:6px 0"><li>github.com öffnen → dein Repository <b>English</b>.</li><li>Oben auf <b>Add file → Upload files</b>.</li><li>Die heruntergeladene Datei <b>schularbeiten.js</b> ins Fenster ziehen (Name genau so lassen – heißt sie „schularbeiten (1).js“, vorher umbenennen).</li><li>Unten auf <b>Commit changes</b>. Gibt es die Datei schon, wird sie ersetzt.</li></ol></details></div>`;
+}
+function saveSAS(){try{localStorage.setItem(TKEY_SAS,JSON.stringify({data:SAS,base:saJSON(SA_FILE||[])}))}catch(e){}const el=$('#sastatus');if(el)el.innerHTML=saStatusHTML()}
 const realUnits=()=>UNITS.filter(U=>!U.demo);
 const saEntry=U=>SAS.find(x=>x.units.includes(U.id));
 const endOfSa=ds=>{const e=new Date(parseSa(ds.replace(/-/g,'')));e.setDate(e.getDate()-1);e.setHours(20,0,0,0);return e.getTime()};
@@ -2271,7 +2296,7 @@ function renderTeacher(){
     ${U.homeworks.map((h,i)=>box(U,ui,i+1,c,j,`HÜ ${hwNo(U,i+1)} – ${esc(h.title)}`)).join('')}
     ${U.vocab?box(U,ui,'V',c,j,`📚 ${esc(vTitle(U))}`,vSpaced(U)?`<p class="note" style="margin:4px 0">Verteiltes Lernen: ${vDayVal(U).map((x,k)=>`${k+1} ${k?'Tage':'Tag'} = ${x} %`).join(' · ')}. Mindestens eine Woche Frist; immer <b>dasselbe Gerät</b>.</p>`:''):''}</details>`).join('')}</div>`;
   const links=`<div class="ktabs">${KL().map((c,j)=>`<button class="ktab k${j%4} ${j?'':'on'}" data-act="ktab" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>${KL().map((c,j)=>panel(c,j%4)).join('')}`;
-  app.innerHTML=`<section class="card"><h2>① Schularbeiten</h2><p class="note">Trag jede Schularbeit ein: Nummer, welche Units dazugehören und das Datum für jede Klasse. Nach Fristende können die Kinder bis <b>1 Tag vor ihrer Schularbeit, 20:00 Uhr</b>, nacharbeiten (zählt zur Hälfte). Der Termin kommt automatisch in alle Links dieser Units und gilt auf dem Gerät des Kindes auch für die alten Links dieser Units.</p><div id="sas"></div></section>
+  app.innerHTML=`<section class="card"><h2>① Schularbeiten</h2><p class="note">Trag jede Schularbeit ein: Nummer, welche Units dazugehören und das Datum für jede Klasse. Nach Fristende können die Kinder bis <b>1 Tag vor ihrer Schularbeit, 20:00 Uhr</b>, nacharbeiten (zählt zur Hälfte). Danach die Datei <b>schularbeiten.js</b> herunterladen und auf GitHub in den Hauptordner hochladen – dann gelten die Termine für alle Kinder, auch mit alten Links.</p><div id="sastatus"></div><div id="sas"></div></section>
   <section class="card"><h2>② Links verschicken</h2><p class="note">Wähle oben die Klasse. Jede Klasse hat <b>eigene Fristen und eigene Links</b> – ein Link für die 2B funktioniert nur für Kinder, die „2B“ eintragen. Frist wählen → Link kopieren → in die edhu-Aufgabe <b>dieser</b> Klasse stellen. Die Seite merkt sich alles. <b>Nachfrist für ein einzelnes Kind:</b> späteres Datum wählen, Link kopieren und nur diesem Kind schicken. ${location.protocol==='file:'?'<br><b>Achtung:</b> Du hast die Datei gerade lokal geöffnet – die richtigen Links siehst du, sobald die Seite online ist.':''}</p>${links}</section>
   <section class="card"><h2>③ Übersicht – alle Termine auf einen Blick</h2><p class="note">Zum Kontrollieren, bevor du Links verschickst. Rot = bitte prüfen.</p><div id="tover"></div></section>
   <section class="card"><h2>Prüfzeichen kontrollieren</h2>
@@ -2286,7 +2311,7 @@ function renderTeacher(){
   <section class="card"><h2>Units und Vorschau</h2><p class="note">Hier siehst du, ob jede Unit-Datei fehlerfrei ist. In der Vorschau kannst du jede Hausübung ohne Zeitvorgabe durchklicken – es wird nichts gespeichert.</p>
   <label class="lrsbox"><input type="checkbox" id="prevlrs"> <span>Vorschau im <b>LRS-Modus</b> (Rechtschreibfehler zählen nicht, Buchstabensalat wird zur Auswahl, Lesetexte mit Vorlese-Knopf)</span></label>
   ${LOAD_ERRORS.length?`<div class="fb bad">${LOAD_ERRORS.map(esc).join('<br>')}</div>`:''}${checks||'<p>Keine Units geladen.</p>'}</section>`;
-  renderSAS();restoreDeadlines();checkImages();
+  renderSAS();$('#sastatus').innerHTML=saStatusHTML();restoreDeadlines();checkImages();
 }
 function verify(){
   const [uis,h]=$('#v-hw').value.split(':'),U=UNITS[+uis];
@@ -2610,6 +2635,8 @@ document.addEventListener('click',e=>{
     case'late-start':lateStart();return;
     case'resume-early':resumeEarly();return;
     case'saveimg':saveImage();return;
+    case'sa-dl':saDownload();return;
+    case'sa-reset':if(confirm('Deine noch nicht hochgeladenen Änderungen verwerfen und den Stand von GitHub laden?')){SAS=JSON.parse(JSON.stringify(SA_FILE||[]));saveSAS();renderSAS();refreshTeacher()}return;
     case'sa-add':{readSAS();const m=Math.max(0,...SAS.map(x=>+x.n||0));SAS.push({n:m?String(m+1):'',units:[],d:{}});saveSAS();renderSAS();refreshTeacher();return}
     case'sa-del':{readSAS();const E=SAS[+b.dataset.i];if(E&&confirm(`${E.n?E.n+'. ':''}Schularbeit wirklich entfernen?`)){SAS.splice(+b.dataset.i,1);saveSAS();renderSAS();refreshTeacher()}return}
     case'ktab':{document.querySelectorAll('.ktab').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.kpanel').forEach(x=>x.hidden=x.dataset.c!==b.dataset.c);return}
@@ -2732,11 +2759,20 @@ window.addEventListener('pagehide',save);
 /* =====================================================================
    START
    ===================================================================== */
+/* Schularbeiten-Datei (schularbeiten.js im Hauptordner, neben index.html). Erstellt auf der Lehrerseite („Datei für GitHub herunterladen“).
+   Sie gilt für alle Geräte und alle Links (auch alte). Fehlt sie, gilt nur, was in den Links steht. */
+let SA_FILE=null;
+function registerSchularbeiten(list){if(Array.isArray(list))SA_FILE=list.map(x=>({n:String(x.n||''),units:[...(x.units||[])],d:{...(x.d||{})}}))}
+function loadSaFile(done){
+  const s=document.createElement('script');
+  s.src=location.protocol==='file:'?'schularbeiten.js':'schularbeiten.js?t='+Date.now();   // immer frisch holen (Datei ist winzig)
+  s.onload=()=>done();s.onerror=()=>done();document.head.appendChild(s);
+}
 function loadUnits(done){
-  if(window.INLINE_UNITS||!CONFIG.units.length){done();return}
+  if(window.INLINE_UNITS||!CONFIG.units.length){loadSaFile(done);return}
   let i=0;
   const next=()=>{
-    if(i>=CONFIG.units.length){done();return}
+    if(i>=CONFIG.units.length){loadSaFile(done);return}
     const src=CONFIG.units[i++],s=document.createElement('script');
     s.src=location.protocol==='file:'?src:src+'?v='+encodeURIComponent(CONFIG.version);
     s.onload=next;s.onerror=()=>{LOAD_ERRORS.push('Datei nicht gefunden: '+src);next()};
