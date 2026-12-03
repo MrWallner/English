@@ -49,6 +49,13 @@ label{display:block;font-size:.9rem;font-weight:600}
 .hwbtn.done{background:var(--goodbg);border-color:#bfe6cc}
 .progress{height:9px;background:#e9e0e8;border-radius:9px;overflow:hidden;margin:8px 0 6px}
 .progress>div{height:100%;background:#a31d69;transition:width .3s}
+.lbadge{display:inline-block;background:#faeeda;color:#633806;border:1px solid #ef9f27;border-radius:8px;padding:1px 9px;font-size:.8rem;font-weight:700;white-space:nowrap}
+.lbar{display:flex;height:18px;background:#f3e9f0;border-radius:9px;overflow:hidden;margin:8px 0 4px}
+.lbar>i{display:block;height:100%;flex:none}.lbar .l1{background:#a31d69}
+.lbar .l2{background:repeating-linear-gradient(45deg,#ef9f27 0 5px,#fac775 5px 10px)}
+.lbar .l4{background:repeating-linear-gradient(45deg,#d3d1c7 0 4px,#eceae3 4px 8px);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.72rem;color:#5f5e5a;white-space:nowrap;overflow:hidden}
+.lnums{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem}.lnums b.lnow{font-size:1.1rem;color:#a31d69}.lnums .lmax{color:#5f5e5a}
+.llg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:.75rem;color:#5f5e5a;margin-top:5px;text-align:left}.llg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 .clock{font-size:.88rem;color:var(--muted)}
 .clock.paused{color:#b4621b;font-weight:600}
 .clock.reached{color:var(--good);font-weight:600}
@@ -244,7 +251,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.12'
+  version: '10.14'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -811,7 +818,7 @@ function progress(d,U,h){
   for(const a of d.queue){if(isCore(a)||(a.control&&a.t!=='intro')){total++;if(a.st?.done){if(quickLost(a))lost++;else done++}}}
   if(d.phase!=='control'){const p=U?controlPlan(U,h):controlPlan();total+=p.words+p.nSent}
   total=Math.max(1,total);
-  return{done,total,lost,left:total-done-lost,pct:Math.round(100*done/total),max:Math.round(100*(total-lost)/total),goal:lost?Math.round(100*(total-lost)/total)+' %':'100 %'};
+  return{done,total,lost,left:total-done-lost,pct:Math.round(100*done/total),max:Math.round(100*(total-lost)/total),goal:d.late?lateWert(Math.min(d.late.f,100),100)+' %':lost?Math.round(100*(total-lost)/total)+' %':'100 %'};
 }
 /* Was ist am Ende noch unsicher? Es zählt jeweils der LETZTE Versuch zu einem Wort bzw. einer Regel. */
 function weakOf(d){
@@ -892,6 +899,15 @@ function classBlocked(U,h,name,k){
 }
 const lateOpen=(U,u)=>{const fe=finalEnd(U,u);return!fe||Date.now()<=fe};
 const lateWert=(f,n)=>Math.round(f+Math.max(0,n-f)/2);
+// Nacharbeiten-Balken: zeigt die WERTUNG (nicht den Arbeitsstand) – voll bis Fristende, gestreift = zählt halb, grau = nicht mehr erreichbar
+function lateNums(f0,n){const f=Math.min(f0,n);return{f,now:lateWert(f,n),max:lateWert(f,100)}}
+function lateBar(f0,n,legend=true){
+  const{f,now,max}=lateNums(f0,n),lock=100-max;
+  return`<div class="lbar" role="img" aria-label="Wertung jetzt ${now} Prozent, höchstens ${max} Prozent"><i class="l1" style="width:${f}%"></i><i class="l2" style="width:${now-f}%"></i><i style="width:${max-now}%"></i><i class="l4" style="width:${lock}%">${lock>=22?'🔒 geht nicht mehr':lock>=6?'🔒':''}</i></div>
+  <div class="lnums"><span>Wertung jetzt <b class="lnow">${now} %</b></span><span class="lmax">höchstens <b>${max} %</b></span></div>
+  ${legend?`<div class="llg"><span><i class="l1" style="background:#a31d69"></i>bis Fristende (${f} %)</span><span><i style="background:repeating-linear-gradient(45deg,#ef9f27 0 3px,#fac775 3px 6px)"></i>nachgearbeitet – zählt halb</span><span><i style="background:repeating-linear-gradient(45deg,#d3d1c7 0 3px,#eceae3 3px 6px)"></i>nicht mehr erreichbar</span></div>`:''}`;
+}
+const LBADGE='<span class="lbadge">⏰ Nacharbeiten · zählt halb</span>';
 const fmtDay=ms=>new Date(ms).toLocaleDateString('de-AT',{weekday:'short',day:'2-digit',month:'2-digit'});
 const fmtEnd=ms=>fmtDay(ms)+', '+new Date(ms).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})+' Uhr';
 function lateUntilText(U,u){const fe=finalEnd(U,u);return fe?`bis ${fmtEnd(fe)}`:''}
@@ -996,7 +1012,7 @@ function updateClock(){
   }
   const d=cur.d,P=progress(d),aufg=n=>`noch ${n} ${n===1?'Aufgabe':'Aufgaben'}`;
   const tLeft=Math.max(0,minSec()-d.seconds),mLeft=Math.ceil(tLeft/60),minTxt=m=>m<=1?'1 Minute':m+' Minuten';
-  if(d.phase==='extra'){
+  if(d.phase==='extra'&&!d.late){
     // Zusatzrunde: Balken = verbleibende Zeit, damit Fortschritt sichtbar bleibt
     const start=d.extraStart??Math.max(0,minSec()-300),span=Math.max(1,minSec()-start),pct=Math.min(100,Math.round(100*(d.seconds-start)/span));
     const bar=$('#pbar'),lab=$('#plabel');if(bar)bar.style.width=pct+'%';
@@ -1310,7 +1326,9 @@ function shell(inner){
   const P=progress(d),a=currentTask();
   const what=a?.review?'Wiederholung':a?.extra&&a.t!=='intro'?'Zusatzaufgabe':d.phase==='control'?'Lernkontrolle':`Aufgabe ${Math.min(P.done+(a&&isCore(a)&&a.st.done?0:1),P.total)} von ${P.total}`;
   const endBtn=cur.preview?'<button class="secondary small" data-act="next">Überspringen ⏭</button>':'<button class="secondary small" data-act="endearly" style="margin-left:auto">Vorzeitig abgeben</button>';
-  app.innerHTML=`<section class="card compact"><div class="row"><strong>HÜ ${hwNo(cur.unit,cur.h)} – ${esc(U.homeworks[cur.h-1].title)}</strong><span class="note" id="plabel">${what} · Stand <b>${P.pct} %</b></span></div><div class="progress"><div id="pbar" style="width:${P.pct}%"></div></div><div id="clock" class="clock"></div></section>
+  const top=d.late&&!cur.preview?`<div class="row"><strong>HÜ ${hwNo(cur.unit,cur.h)} – ${esc(U.homeworks[cur.h-1].title)}</strong>${LBADGE}</div><div class="note">${what}</div>${lateBar(d.late.f,P.pct)}`
+    :`<div class="row"><strong>HÜ ${hwNo(cur.unit,cur.h)} – ${esc(U.homeworks[cur.h-1].title)}</strong><span class="note" id="plabel">${what} · Stand <b>${P.pct} %</b></span></div><div class="progress"><div id="pbar" style="width:${P.pct}%"></div></div>`;
+  app.innerHTML=`<section class="card compact">${top}<div id="clock" class="clock"></div></section>
   <section class="card" id="task">${inner}</section>
   <div class="nav"><button class="secondary small" data-act="${cur.preview?'teacher':'pause'}">${cur.preview?'← Zur Lehrerseite':'⏸ Pause'}</button>${endBtn}</div>`;
   updateClock();
@@ -1520,11 +1538,12 @@ function scene(id){
 /* ---------- Pause ---------- */
 function renderPaused(){
   const d=cur.d,P=progress(d);
-  const dl=d.deadline?`<p>📅 Abgabefrist: <b>${esc(fmtDeadline(d.deadline))}</b></p>`:'';
+  const dl=d.late?(finalEnd(cur.unit,cur.u)?`<p>⏰ Nacharbeiten möglich <b>${esc(lateUntilText(cur.unit,cur.u))}</b></p>`:''):d.deadline?`<p>📅 Abgabefrist: <b>${esc(fmtDeadline(d.deadline))}</b></p>`:'';
   app.innerHTML=`<div class="rcard"><div class="rtop paused"><b>⏸ Pause – noch NICHT abgegeben</b><span>${esc(unitLabel(cur.unit))}</span></div>
   <div class="rbody"><div class="rname">${esc(cur.u.name)} · ${esc(cur.u.klasse)}</div><div class="rhw">HÜ ${hwNo(cur.unit,cur.h)}: ${esc(cur.unit.homeworks[cur.h-1].title)}</div>
-  <div class="rbig paused">${P.pct} %</div><div class="rbiglabel">dein Stand jetzt · ${P.done} von ${P.total} Aufgaben · ${fmt(d.seconds)} Lernzeit</div>
-  <div class="fb bad" style="text-align:left"><b>Das ist keine Ergebniskarte!</b> Ein Foto von diesem Bildschirm zählt nicht als Abgabe.<br>So gibst du ab: Mach die Hausübung fertig (dann bekommst du <b>100 %</b>) oder tippe auf <b>„Vorzeitig abgeben“</b>. Erst dann erscheint deine Ergebniskarte.</div>
+  ${d.late?`<p>${LBADGE}</p>${lateBar(d.late.f,P.pct)}<div class="rbiglabel" style="margin-top:6px">${P.done} von ${P.total} Aufgaben · ${fmt(d.seconds)} Lernzeit</div>`
+    :`<div class="rbig paused">${P.pct} %</div><div class="rbiglabel">dein Stand jetzt · ${P.done} von ${P.total} Aufgaben · ${fmt(d.seconds)} Lernzeit</div>`}
+  <div class="fb bad" style="text-align:left"><b>Das ist keine Ergebniskarte!</b> Ein Foto von diesem Bildschirm zählt nicht als Abgabe.<br>So gibst du ab: Mach die Hausübung fertig (dann bekommst du <b>${P.goal}</b>) oder tippe auf <b>„Vorzeitig abgeben“</b>. Erst dann erscheint deine Ergebniskarte.</div>
   ${dl}<p><button data-act="resume">▶ Weitermachen</button></p>
   <p class="note">Dein Fortschritt ist gespeichert, die Uhr steht still. Du kannst die Seite jetzt schließen. Später einfach <b>denselben Link auf demselben Gerät</b> öffnen und deinen Namen eingeben – dann geht es genau hier weiter.</p></div></div>`;
 }
@@ -1533,12 +1552,16 @@ function renderEndAsk(){
   const per=P.done>=3?d.seconds/P.done:45;
   const mins=Math.max(1,Math.ceil(Math.max(P.left*per,minSec()-d.seconds)/60));
   const onlyCtl=d.phase==='extra'||d.phase==='control'||!d.queue.slice(d.index).some(isCore);
+  // Nacharbeiten: beide Zahlen genau so berechnen wie die Ergebniskarte (makeResult)
+  let now=Math.min(99,P.pct);
+  if(d.late){const n=Math.min(99,stats(d).wert);now=lateWert(Math.min(d.late.f,n),n)}
   app.innerHTML=`<section class="card" style="text-align:center"><h2>Wirklich jetzt abgeben?</h2>
-  <div class="cmp"><div class="cmpbox orange"><span>Jetzt abgeben</span><b>${Math.min(99,P.pct)} %</b><span>Karte „nicht fertig“</span></div>
+  ${d.late?`<p>${LBADGE}</p><div style="text-align:left;max-width:520px;margin:0 auto 12px">${lateBar(d.late.f,Math.min(99,stats(d).wert),false)}</div>`:''}
+  <div class="cmp"><div class="cmpbox orange"><span>Jetzt abgeben</span><b>${now} %</b><span>Karte „nicht fertig“</span></div>
   <div class="cmpbox pink"><span>Fertig machen</span><b>${P.goal}</b><span>${onlyCtl?(d.phase==='control'||d.seconds>=minSec()?`nur noch ${P.left} kurze Fragen`:`noch ca. ${mins} Min. Zusatzaufgaben, dann ${P.left} kurze Fragen`):`noch ${P.left} Aufgaben · ca. ${mins} Min.`}</span></div></div>
   <p>Nach dem Abgeben kannst du <b>nicht mehr weitermachen</b>.</p>
   <p><button data-act="resume">▶ Weitermachen</button></p>
-  <p><button class="secondary" data-act="endconfirm">Trotzdem jetzt mit ${Math.min(99,P.pct)} % abgeben</button></p>
+  <p><button class="secondary" data-act="endconfirm">Trotzdem jetzt mit ${now} % abgeben</button></p>
   <p class="note">Du willst nur kurz aufhören und später weitermachen? Dann tippe auf <b>⏸ Pause</b> – das ist keine Abgabe.</p>
   <p><button class="secondary small" data-act="pause">⏸ Pause</button></p></section>`;
 }
@@ -1663,6 +1686,7 @@ function renderHWList(){
     let status=over?'Frist abgelaufen – du kannst trotzdem üben':'Noch nicht begonnen – starten',cls='hwbtn';
     if(v?.submitted){status=`✓ Abgegeben · ${v.submitted.wert} % – Karte ansehen oder weiterüben`;cls+=' done'}
     else if(v&&Object.keys(v.items).length&&!vSpaced(U)){const s=vStats(v,U);status=`Stand ${s.pct} % · ${s.c[4]} von ${s.N} Wörtern sicher – weiterüben`}
+    if(v?.late&&!v.submitted&&lateOpen(U,u)){const L=lateNums(v.late.f,vStats(v,U).pct);status=`⏰ Nacharbeiten (zählt halb) · Wertung ${L.now} % · höchstens ${L.max} % – weiterüben`}
     if(vSpaced(U)&&v&&Object.keys(v.items).length&&!over){const s=vStats(v,U),neu=s.N-s.c[4];
       status=`Stand ${s.pct} %${v.submitted?' (abgegeben: '+v.submitted.wert+' %)':''} · Heute: ${s.due?s.due+(s.due===1?' Wort':' Wörter')+' bestätigen':''}${s.due&&neu?' und ':''}${neu?neu+' weiterlernen':''}${!s.due&&!neu?'alles erledigt – an einem anderen Tag wiederkommen':''}`;cls='hwbtn'}
     el.innerHTML=`<div class="unit"><h3>${esc(unitLabel(U))}</h3><div class="hwrow"><button class="${cls}" data-act="start" data-u="${FOCUS.ui}" data-h="V"><b>${esc(vTitle(U))}</b><span class="note">${status}</span></button></div></div>`;return;
@@ -1671,7 +1695,7 @@ function renderHWList(){
     if(FOCUS&&FOCUS.h!==i+1)return'';
     const d=u?.units?.[U.id]?.[i+1],over=FOCUS?.deadline&&Date.now()>FOCUS.deadline,lo=lateOpen(U,u);let status=over?(lo?'Frist abgelaufen – jetzt nacharbeiten (zählt zur Hälfte)':'Nicht begonnen'):'Noch nicht begonnen – starten',cls='hwbtn';
     if(d?.finished){const st=statusOf(d.result);status=(st==='done'?`✓ Erledigt · 100 % · Lernstand ${LS_LABEL[d.result.lvl]}`:`${STATUS_HEAD[st].split(' – ')[0]} · ${d.result.wert} %`)+(st==='early'&&!over?' – du kannst bis zur Frist noch weitermachen':' – Ergebniskarte anzeigen');cls+=' done'}
-    else if(d)status=over&&!d.late?'Frist abgelaufen – Ergebniskarte anzeigen':d.late?(lo?`Nacharbeiten · Stand ${progress(d,U,i+1).pct} % – weitermachen`:'Nacharbeiten ist vorbei – Ergebniskarte anzeigen'):`Begonnen · Stand ${progress(d,U,i+1).pct} % · ${fmt(d.seconds)} Lernzeit – weitermachen (noch nicht abgegeben)`;
+    else if(d)status=over&&!d.late?'Frist abgelaufen – Ergebniskarte anzeigen':d.late?(lo?(L=>`⏰ Nacharbeiten (zählt halb) · Wertung ${L.now} % · höchstens ${L.max} % – weitermachen`)(lateNums(d.late.f,progress(d,U,i+1).pct)):'Nacharbeiten ist vorbei – Ergebniskarte anzeigen'):`Begonnen · Stand ${progress(d,U,i+1).pct} % · ${fmt(d.seconds)} Lernzeit – weitermachen (noch nicht abgegeben)`;
     return`<div class="hwrow"><button class="${cls}" data-act="start" data-u="${ui}" data-h="${i+1}" ${over&&!d&&!lo?'disabled':''}><b>HÜ ${hwNo(U,i+1)} – ${esc(hw.title)}</b><span class="note">${status}</span></button></div>`;
   }).join('')}</div>`).join('');
 }
@@ -1727,8 +1751,9 @@ function lateSection(p){
   if(!lateOpen(U,u))return`<section class="card"><h3 style="margin-top:0">↻ Nacharbeiten</h3><p class="note">Nacharbeiten war bis ${esc(fmtEnd(finalEnd(U,u)))} möglich (1 Tag vor der Schularbeit) und ist jetzt vorbei.</p></section>`;
   const f=p.lf!=null?p.lf:p.wert;
   return`<section class="card"><h3 style="margin-top:0">↻ Nacharbeiten</h3>
-  <p>Die Frist ist vorbei, aber du kannst ${voc?'weiterüben':'die Hausübung fertig machen'} ${finalEnd(U,u)?`– noch <b>${esc(lateUntilText(U,u))}</b> (1 Tag vor der Schularbeit)`:''}. <b>Was du jetzt schaffst, zählt zur Hälfte.</b></p>
-  <p class="note">Beispiel: bei Fristende ${f} %, danach 100 % geschafft → Wertung ${lateWert(f,100)} %. Am Ende gibt es eine neue Karte. ${esc(CONFIG.lateSend||'')}</p>
+  <p>Die Frist ist vorbei, aber du kannst ${voc?'weiterüben':'die Hausübung fertig machen'}${finalEnd(U,u)?` – noch <b>${esc(lateUntilText(U,u))}</b> (1 Tag vor der Schularbeit)`:''}. <b>Was du jetzt schaffst, zählt zur Hälfte.</b></p>
+  ${lateBar(f,p.ln!=null?p.ln:f)}
+  <p class="note">Am Ende gibt es eine neue Karte. ${esc(CONFIG.lateSend||'')}</p>
   <p><button data-act="late-start">${p.lf!=null?'▶ Weiter nacharbeiten':'▶ Jetzt nacharbeiten'}</button></p></section>`;
 }
 function prepSection(p){
@@ -2089,8 +2114,8 @@ function dayEndHTML(){
   const v=cur.v,s=vStats(v,cur.unit),D=s.dv,top=D.length-1,left=s.dd.slice(0,top).reduce((a,x)=>a+x,0);
   const next=Math.round(s.dd.reduce((a,n,k)=>a+n*D[Math.min(top,k+1)],0)/s.N);
   return`<h2>${left?'Für heute ist alles geschafft! 🎉':`Alle Wörter sitzen – an ${top+1} Tagen gewusst! ⭐`}</h2>
-  <p class="q">Dein Stand: ${s.pct} %</p>
-  ${left?`<div class="fb"><b>So kommst du weiter:</b> Öffne den Link an einem <b>anderen Tag</b> wieder. Dann fragst du ${left} ${left===1?'Wort':'Wörter'} noch einmal ab – das geht schnell. Damit sind beim nächsten Mal bis zu <b>${next} %</b> möglich.</div>`:'<div class="fb good">Mehr geht nicht – gib jetzt deine Ergebniskarte ab.</div>'}
+  ${v.late?`<p>${LBADGE}</p>${lateBar(v.late.f,s.pct,false)}`:`<p class="q">Dein Stand: ${s.pct} %</p>`}
+  ${left?`<div class="fb"><b>So kommst du weiter:</b> Öffne den Link an einem <b>anderen Tag</b> wieder. Dann fragst du ${left} ${left===1?'Wort':'Wörter'} noch einmal ab – das geht schnell. Damit sind beim nächsten Mal bis zu <b>${v.late?lateNums(v.late.f,next).now:next} %</b> ${v.late?'Wertung ':''}möglich.</div>`:'<div class="fb good">Mehr geht nicht – gib jetzt deine Ergebniskarte ab.</div>'}
   <p><button data-act="vsubmit">${v.submitted?'Neue Ergebniskarte abgeben':'Ergebniskarte abgeben'}</button></p>
   <p><button class="secondary" data-act="vpause">Für heute aufhören</button></p>
   <p><button class="secondary" data-act="next">Freiwillig weiterüben</button> <span class="note">– das ist gute Wiederholung, erhöht deinen Stand heute aber nicht mehr.</span></p>`;
@@ -2101,7 +2126,9 @@ function shellV(inner){
   const v=cur.v,s=vStats(v,cur.unit);
   setHeader(unitLabel(cur.unit),cur.preview?'Vorschau – nichts wird gespeichert':CONFIG.title);
   const right=cur.preview?`${s.sp?'<button class="secondary small" data-act="vnextday" style="margin-left:auto">📅 Nächsten Tag simulieren</button>':''}<button class="secondary small" data-act="next" ${s.sp?'':'style="margin-left:auto"'}>Überspringen ⏭</button>`:v.submitted&&!s.sp?'<button class="secondary small" data-act="vcard" style="margin-left:auto">Meine Ergebniskarte</button>':vOver()?'':`<button class="secondary small" data-act="vsubmit" style="margin-left:auto">${v.submitted?'Neu abgeben':'Abgeben'}</button>`;
-  app.innerHTML=`<section class="card compact"><div class="row"><strong>${esc(vTitle(cur.unit))}</strong><span class="note">Stand: <b>${s.pct} %</b></span></div><div class="progress"><div style="width:${s.pct}%"></div></div>
+  const vtop=v.late&&!cur.preview?`<div class="row"><strong>${esc(vTitle(cur.unit))}</strong>${LBADGE}</div>${lateBar(v.late.f,s.pct)}`
+    :`<div class="row"><strong>${esc(vTitle(cur.unit))}</strong><span class="note">Stand: <b>${s.pct} %</b></span></div><div class="progress"><div style="width:${s.pct}%"></div></div>`;
+  app.innerHTML=`<section class="card compact">${vtop}
   <div class="vdist">${s.sp?s.dv.map((_,k)=>`<span>an ${k+1} ${k?'Tagen':'Tag'}${k===s.dv.length-1?' ⭐':''} <b>${s.dd[k]}</b></span>`).reverse().join(''):`<span>sicher <b>${s.c[4]}</b></span>`}<span>1× ohne Hilfe <b>${s.one}</b></span><span>mit Hilfe <b>${s.c[3]-s.one}</b></span>${[2,1,0].map(i=>`<span>${V_NAMES[i]} <b>${s.c[i]}</b></span>`).join('')}</div><div id="clock" class="clock"></div></section>
   ${v.cur?.type!=='dayend'&&vDoneToday()?`<div class="fb good" style="margin:0 0 10px"><b>✓ Für heute bist du fertig (${s.pct} %).</b> Du übst gerade freiwillig – das erhöht deinen Stand heute nicht mehr. Für mehr Prozent: an einem <b>anderen Tag</b> kurz weiterüben. <button class="secondary small" data-act="vpause">Für heute aufhören</button></div>`:''}
   <section class="card" id="task">${inner}</section>
