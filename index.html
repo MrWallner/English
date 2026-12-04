@@ -54,6 +54,7 @@ label{display:block;font-size:.9rem;font-weight:600}
 .lbar>i{display:block;height:100%;flex:none}.lbar .l1{background:#a31d69}
 .lbar .l2{background:repeating-linear-gradient(45deg,#ef9f27 0 5px,#fac775 5px 10px)}
 .lbar .l4{background:repeating-linear-gradient(45deg,#d3d1c7 0 4px,#eceae3 4px 8px);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.72rem;color:#5f5e5a;white-space:nowrap;overflow:hidden}
+.lgel{font-size:1rem;margin:2px 0 6px;color:#29243a}.lgel b{font-size:1.15rem}
 .lnums{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:.92rem}.lnums b.lnow{font-size:1.1rem;color:#a31d69}.lnums .lmax{color:#5f5e5a}
 .llg{display:flex;flex-wrap:wrap;gap:3px 14px;font-size:.75rem;color:#5f5e5a;margin-top:5px;text-align:left}.llg i{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:4px}
 .clock{font-size:.88rem;color:var(--muted)}
@@ -201,6 +202,11 @@ ul{padding-left:22px}
 .timgs img{width:auto;height:auto;max-height:230px;max-width:46%;border-radius:14px;box-shadow:0 2px 10px #3020351f;background:#fff}
 .timgs.one img{max-height:260px;max-width:75%}
 .timgs.three img{max-height:170px;max-width:31%}
+.bkbox{margin:14px 0 4px;padding:12px 14px;border:2px dashed #2f4b66;border-radius:14px;background:#eef3f8;text-align:left}
+.bkcode{font:700 1.5rem/1.3 ui-monospace,Consolas,"Courier New",monospace;letter-spacing:.06em;margin:4px 0;word-break:break-word;color:#111}
+.bkload{margin:10px 0;padding:8px 12px;border:1px solid #d9d4e0;border-radius:12px;background:#faf9fc}
+.bkload summary{cursor:pointer;font-weight:600}
+.bkrow{display:flex;gap:8px;align-items:center}.bkrow .input{flex:1;font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
 @media(max-width:560px){.timgs img{max-height:180px}.timgs.one img{max-height:220px}.timgs.three img{max-height:130px}}
 .vthumb{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .vdist{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--muted);margin-bottom:4px}
@@ -251,7 +257,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.14'
+  version: '10.16'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -617,6 +623,7 @@ function startHW(ui,h){
   if(lrs&&!cur.d.finished)cur.d.lrs=true;   // einmal LRS-Modus = bleibt für diese HÜ (steht auf der Karte)
   save();
   if(!cur.d.finished&&hwClosed(cur.d)){endHW(closeStatus(cur.d));return}
+  if(cur.d.needAdv&&!cur.d.finished){delete cur.d.needAdv;view='task';bkMsg=null;advance();return}   // Sicherung: alle Übungen erledigt → weiter zu Zusatzrunde/Lernkontrolle
   if(cur.d.finished){cardData=cur.d.result;view='card'}else view='task';
   render();window.scrollTo(0,0);
 }
@@ -845,9 +852,10 @@ function stats(d){
     if(a.t==='cloze'&&st.firstRes){practice+=st.firstRes.length;first+=st.firstRes.filter(Boolean).length;continue}
     practice++;if(st.first)first++;
   }
+  if(d.bk){practice+=d.bk.p;first+=d.bk.f}   // aus einer Sicherung wiederhergestellt
   const P=progress(d),wk=weakOf(d);
   const lvl=!ctlTotal?'-':ctlOk/ctlTotal>=.8?'S':ctlOk/ctlTotal>=.5?'U':'B';
-  return{wert:P.pct,done:P.done,total:P.total,lost:P.lost,practice,firstPct:practice?Math.round(100*first/practice):0,ctlOk,ctlTotal,lvl,
+  return{wert:P.pct,done:P.done,total:P.total,lost:P.lost,practice,first,firstPct:practice?Math.round(100*first/practice):0,ctlOk,ctlTotal,lvl,
     weakIds:wk.words,weak:wk.words.map(w=>cur.unit.words[w].en),rules:wk.rules};
 }
 function sig(p){return cyrb53([CONFIG.secret,p.unit,p.h,normName(p.n),normName(p.k),p.wert,p.lvl,p.date,...(p.lrs?['lrs']:[]),...(p.lf!=null?['late',p.lf,p.ln]:[])].join('|')).toString(36).toUpperCase().slice(-5)}
@@ -903,8 +911,9 @@ const lateWert=(f,n)=>Math.round(f+Math.max(0,n-f)/2);
 function lateNums(f0,n){const f=Math.min(f0,n);return{f,now:lateWert(f,n),max:lateWert(f,100)}}
 function lateBar(f0,n,legend=true){
   const{f,now,max}=lateNums(f0,n),lock=100-max;
-  return`<div class="lbar" role="img" aria-label="Wertung jetzt ${now} Prozent, höchstens ${max} Prozent"><i class="l1" style="width:${f}%"></i><i class="l2" style="width:${now-f}%"></i><i style="width:${max-now}%"></i><i class="l4" style="width:${lock}%">${lock>=22?'🔒 geht nicht mehr':lock>=6?'🔒':''}</i></div>
-  <div class="lnums"><span>Wertung jetzt <b class="lnow">${now} %</b></span><span class="lmax">höchstens <b>${max} %</b></span></div>
+  // „Gelernt“ = wie weit das Kind wirklich ist (sonst glaubt es bei „Wertung 58 %“, es fehlen noch 42 %)
+  return`<div class="lgel">Gelernt: <b>${n} %</b>${n>=100?' – mehr geht nicht, du bist fertig!':''}</div><div class="lbar" role="img" aria-label="Wertung jetzt ${now} Prozent, höchstens ${max} Prozent"><i class="l1" style="width:${f}%"></i><i class="l2" style="width:${now-f}%"></i><i style="width:${max-now}%"></i><i class="l4" style="width:${lock}%">${lock>=22?'🔒 geht nicht mehr':lock>=6?'🔒':''}</i></div>
+  <div class="lnums"><span>Wertung jetzt <b class="lnow">${now} %</b></span><span class="lmax">höchstens <b>${max} %</b>${max>now?` (noch +${max-now} %)`:' – erreicht'}</span></div>
   ${legend?`<div class="llg"><span><i class="l1" style="background:#a31d69"></i>bis Fristende (${f} %)</span><span><i style="background:repeating-linear-gradient(45deg,#ef9f27 0 3px,#fac775 3px 6px)"></i>nachgearbeitet – zählt halb</span><span><i style="background:repeating-linear-gradient(45deg,#d3d1c7 0 3px,#eceae3 3px 6px)"></i>nicht mehr erreichbar</span></div>`:''}`;
 }
 const LBADGE='<span class="lbadge">⏰ Nacharbeiten · zählt halb</span>';
@@ -1330,7 +1339,7 @@ function shell(inner){
     :`<div class="row"><strong>HÜ ${hwNo(cur.unit,cur.h)} – ${esc(U.homeworks[cur.h-1].title)}</strong><span class="note" id="plabel">${what} · Stand <b>${P.pct} %</b></span></div><div class="progress"><div id="pbar" style="width:${P.pct}%"></div></div>`;
   app.innerHTML=`<section class="card compact">${top}<div id="clock" class="clock"></div></section>
   <section class="card" id="task">${inner}</section>
-  <div class="nav"><button class="secondary small" data-act="${cur.preview?'teacher':'pause'}">${cur.preview?'← Zur Lehrerseite':'⏸ Pause'}</button>${endBtn}</div>`;
+  <div class="nav"><button class="secondary small" data-act="${cur.preview?'teacher':'pause'}">${cur.preview?'← Zur Lehrerseite':'⏸ Pause & sichern'}</button>${endBtn}</div>`;
   updateClock();
 }
 const nextBtn=(l='Weiter →')=>`<p><button data-act="next" id="nextbtn">${l}</button></p>`;
@@ -1535,6 +1544,227 @@ function scene(id){
   return`<div class="scene" role="img" aria-label="Bild zum Beschreiben" style="background:${S.sky||'#2b3557'}"><div class="ground" style="background:${S.ground||'transparent'}"></div>${S.items.map(([e,x,y,s,z])=>`<span class="it" style="left:${x}%;top:${y}%;font-size:${(s*0.7).toFixed(1)}vw;font-size:${s}cqw;z-index:${z||2}">${e}</span>`).join('')}</div>`;
 }
 
+/* ---------- Sicherung (Pause & sichern) ----------
+   Beim Pausieren entsteht ein Sicherungsbild (PNG) mit einem kurzen Code. Der Code steckt zusätzlich unsichtbar im Bild.
+   Wiederherstellen: Startseite → „Fortschritt verloren?“ → Bild auswählen (gleiches Gerät) oder Code abtippen (anderes Gerät).
+   Der Code speichert den Stand auf ganze Aufgaben genau: erledigte Aufgaben, Lernzeit, Treffer beim 1. Versuch, Schwächen.
+   Eine halb fertige Aufgabe beginnt nach dem Wiederherstellen von vorn; die Lernkontrolle wird neu gemacht.
+   Vokabeln: jedes Wort auf seiner Stufe (auch „an mehreren Tagen gewusst“).
+   Der Code gilt nur für Name + Klasse, mit denen gesichert wurde, und nur für diese HÜ. Tippfehler erkennt eine Prüfsumme.
+   Zeichen: nur Großbuchstaben und Ziffern ohne leicht verwechselbare (kein O/0, I/1/L, S/5, B/8). */
+const BK_ABC='ACDEFGHJKMNPQRTUVWXYZ234679',BK_VER=1,BK_CHECK=16;
+const BK_DAY0=new Date(2025,0,1).getTime();
+function bkW(){const a=[];return{a,put(v,n){v=Math.max(0,Math.min(2**n-1,Math.round(v)||0));for(let i=n-1;i>=0;i--)a.push((v>>i)&1)},bit(b){a.push(b?1:0)},s(){return a.join('')}}}
+function bkR(s){let p=0;return{get(n){if(p+n>s.length)throw new Error('kurz');let v=0;for(let i=0;i<n;i++)v=v*2+(+s[p++]);return v},bit(){return this.get(1)},left(){return s.length-p}}}
+const bkHash=(s,n)=>cyrb53(s)%(2**n);
+// Aufgaben einer HÜ in fester Reihenfolge (wie buildHW, ohne Einleitungen) – unabhängig davon, was das Gerät kann
+function bkKeys(U,h){const K=[];U.homeworks[h-1].tasks.forEach((t,i)=>{if(t.t==='intro')return;
+  if(t.t==='coach'&&(t.steps||[]).length>1)t.steps.forEach((S,k)=>K.push({key:`c${h}-${i}-s${k}`,t:t.t}));else K.push({key:`c${h}-${i}`,t:t.t})});return K}
+const bkStruct=(U,h)=>h==='V'?bkHash(vItems(U).map(it=>it.id).join(','),5):bkHash(bkKeys(U,h).map(k=>k.key+':'+k.t).join(','),5);
+const bkUnitTag=U=>bkHash('u|'+U.id,5);
+const bkSum=(U,h,name,k,bits)=>bkHash([CONFIG.secret,'bk',U.id,h,normName(name),normName(k),bits].join('|'),BK_CHECK);
+function bkToCode(bits){let n=BigInt('0b1'+bits),s='';const B=BigInt(BK_ABC.length);while(n>0n){s=BK_ABC[Number(n%B)]+s;n/=B}return s}
+function bkFromCode(code){const B=BigInt(BK_ABC.length);let n=0n;for(const ch of code){const i=BK_ABC.indexOf(ch);if(i<0)return null;n=n*B+BigInt(i)}const b=n.toString(2);return b.length>1?b.slice(1):null}
+const bkClean=s=>String(s||'').toUpperCase().replace(/[\s\-_.]/g,'');
+const bkGroups=c=>c.match(/.{1,4}/g).join(' ');
+const bkDayNo=(t=Date.now())=>{const d=new Date(t);return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()-BK_DAY0)/864e5)};
+const bkDayKey=n=>{const d=new Date(BK_DAY0+n*864e5+12*36e5),p=x=>String(x).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+// Vokabel-Stufen: 0–2 erkannt/im Satz, 3/4 mit Hilfe bzw. 1× ohne Hilfe, 5–7 sicher an 1/2/3 Tagen
+const bkVState=S=>S.lvl<3?S.lvl:S.lvl===3?(S.wins>=1?4:3):5+Math.min(2,S.conf||0);
+
+function bkEncode(){
+  const U=cur.unit,h=cur.h,w=bkW(),isV=h==='V';
+  w.put(BK_VER,2);w.bit(isV);w.put(bkUnitTag(U),5);w.put(bkStruct(U,h),5);
+  if(isV){
+    const v=cur.v,L=vItems(U),sp=vSpaced(U);
+    w.put(v.seconds/30,10);w.bit(v.lrs);w.bit(v.late);if(v.late)w.put(v.late.f,7);
+    if(sp){w.put(bkDayNo(),12);w.put((v.days||[]).length,4)}
+    let n=0;while(n<L.length&&v.items[L[n].id])n++;
+    const st=L.slice(0,n).map(it=>bkVState(v.items[it.id]));
+    w.put(n,7);
+    const cnt=[0,0,0,0,0,0,0,0];st.forEach(x=>cnt[x]++);const mode=cnt.indexOf(Math.max(...cnt));
+    // drei Schreibweisen, die kürzeste gewinnt: jede Stufe 3 Bits · häufigste Stufe 1 Bit · Läufe (Stufe + Länge)
+    const runs=[];st.forEach(x=>{const r=runs[runs.length-1];if(r&&r[0]===x)r[1]++;else runs.push([x,1])});
+    const gl=m=>2*Math.floor(Math.log2(m))+1;
+    const cost=[n*3,3+n+st.filter(x=>x!==mode).length*3,runs.reduce((a,r)=>a+3+gl(r[1]),0)],m=cost.indexOf(Math.min(...cost));
+    w.put(m,2);
+    if(m===0)st.forEach(x=>w.put(x,3));
+    else if(m===1){w.put(mode,3);st.forEach(x=>{if(x===mode)w.bit(0);else{w.bit(1);w.put(x<mode?x:x-1,3)}})}
+    else runs.forEach(([x,c])=>{w.put(x,3);const b=c.toString(2);for(let i=1;i<b.length;i++)w.bit(0);for(const ch of b)w.bit(+ch)});
+  }else{
+    const d=cur.d,K=bkKeys(U,h);
+    w.put(h,4);w.put(d.seconds/10,10);w.bit(d.lrs);w.bit(d.late);if(d.late)w.put(d.late.f,7);w.bit(d.capped);
+    w.put(d.quick||0,4);w.put(d.junk||0,4);
+    const s=stats(d);w.put(s.practice,8);w.put(Math.min(s.practice,s.first),8);
+    const marks=[];let absent=0;
+    for(const k of K){const a=d.queue.find(x=>x.key===k.key&&isCore(x));
+      if(!a){marks.push(0);absent++;continue}absent=0;   // gibt es auf diesem Gerät nicht (z. B. Hören ohne Sprachausgabe)
+      const st=a.st||{};if(!st.done)break;if(st.skipped&&d.capped&&!st.noImg)break;
+      marks.push(st.skipped?3:quickLost(a)?2:(a.t==='coach'?!(st.co?.weak||[]).length:st.first)?0:1)}
+    marks.length-=absent;w.put(marks.length,6);
+    marks.forEach(m=>{if(m===0)w.bit(0);else{w.bit(1);if(m===1)w.bit(0);else{w.bit(1);w.bit(m===3)}}});
+  }
+  const bits=w.s();
+  const sum=bkSum(U,h,cur.u.name,cur.u.klasse,bits),c=bkW();c.put(sum,BK_CHECK);
+  return bkToCode(bits+c.s());
+}
+
+// → {U,h,make()} oder {err:'…'}
+function bkDecode(raw,name,k){
+  const code=bkClean(raw);
+  if(code.length<8)return{err:'Der Code ist zu kurz. Schreib ihn bitte vollständig ab.'};
+  if([...code].some(ch=>!BK_ABC.includes(ch))){const bad=[...new Set([...code].filter(ch=>!BK_ABC.includes(ch)))].join(' ');return{err:`Im Code kommen diese Zeichen nicht vor: ${bad}. Schau noch einmal genau aufs Bild.`}}
+  const all=bkFromCode(code);if(!all||all.length<=BK_CHECK+20)return{err:'Der Code stimmt nicht. Prüf ihn noch einmal Zeichen für Zeichen.'};
+  const bits=all.slice(0,-BK_CHECK),sum=parseInt(all.slice(-BK_CHECK),2);
+  let r=bkR(bits),ver,isV,tag,struct;
+  try{ver=r.get(2);isV=r.bit();tag=r.get(5);struct=r.get(5)}catch(e){return{err:'Der Code stimmt nicht. Prüf ihn noch einmal Zeichen für Zeichen.'}}
+  let h=null;if(!isV){try{h=r.get(4)}catch(e){}}else h='V';
+  const U=UNITS.find(U=>bkUnitTag(U)===tag&&bkSum(U,h,name,k,bits)===sum);
+  if(ver!==BK_VER||!U)return{err:'Der Code passt nicht. Prüf zwei Dinge:<br>1. Hast du den Code <b>genau</b> abgeschrieben?<br>2. Stehen <b>Name und Klasse genau so</b> da wie auf dem Sicherungsbild?'};
+  if(bkStruct(U,h)!==struct)return{err:'Diese Sicherung passt nicht mehr zur Hausübung – Herr Wallner hat sie inzwischen geändert. Bitte sag ihm Bescheid.'};
+  return{U,h,make(){
+    if(isV){
+      const sp=vSpaced(U),L=vItems(U),v=vNewState();
+      v.seconds=r.get(10)*30;if(r.bit())v.lrs=true;if(r.bit())v.late={f:r.get(7),at:Date.now()};
+      let made=null,days=0;if(sp){made=bkDayKey(r.get(12));days=r.get(4)}
+      const n0=r.get(7),n=Math.min(n0,L.length),meth=r.get(2),mode=meth===1?r.get(3):0,seq=[];
+      if(meth===2)while(seq.length<n0){const x=r.get(3);let z=0;while(!r.bit())z++;let c=1;for(let i=0;i<z;i++)c=c*2+r.bit();for(let i=0;i<c;i++)seq.push(x)}
+      for(let i=0;i<n;i++){let x;if(meth===2)x=seq[i];else if(meth===1){if(!r.bit())x=mode;else{x=r.get(3);if(x>=mode)x++}}else x=r.get(3);
+        const S={lvl:x<3?x:x<5?3:4,wins:x===4?1:x>=5?2:0,due:0,lastWin:x===4||x>=5?0:null};
+        if(x>=5){S.conf=sp?x-5:0;if(sp){S.d1=made;S.cday=made}}
+        v.items[L[i].id]=S}
+      if(sp&&days)v.days=[...Array.from({length:days-1},(_,i)=>'bk'+i),made];
+      v.restored=new Date().toISOString();return v;
+    }
+    const d=newSession(),keep=cur;cur={u:{name,klasse:k},unit:U,ui:UNITS.indexOf(U),h,d,preview:false};
+    try{
+      buildHW(d,U,h);
+      d.seconds=r.get(10)*10;if(r.bit())d.lrs=true;if(r.bit())d.late={f:r.get(7),at:Date.now()};const capped=r.bit();
+      d.quick=r.get(4);d.junk=r.get(4);const P=r.get(8),F=r.get(8);
+      const n=r.get(6),K=bkKeys(U,h);
+      for(let i=0;i<n&&i<K.length;i++){const m=!r.bit()?0:!r.bit()?1:r.bit()?3:2;
+        const a=d.queue.find(x=>x.key===K[i].key&&isCore(x));if(!a)continue;
+        const st=a.st;st.done=true;
+        if(m===3){st.skipped=true;continue}
+        st.first=m===0;if(m===2)st.quickWrong=true;
+        if(a.t==='coach')st.co={res:[],weak:m===0?[]:[0],q:[],s:a.steps.length-1,ph:'summary'};
+        if(a.t==='reading'){st.ans=[];st.qi=a.qs.length-1}}
+      if(capped){d.queue.forEach(x=>{if(isCore(x)&&!x.st.done){x.st.done=true;x.st.skipped=true}});d.capped=true}
+      const s=stats(d);d.bk={p:Math.max(0,P-s.practice),f:Math.max(0,F-s.first)};
+      let i=d.queue.findIndex(x=>isCore(x)&&!x.st.done);
+      if(i<0){d.index=Math.max(0,d.queue.length-1);d.needAdv=true}
+      else{while(i>0&&d.queue[i-1].t==='intro'&&!d.queue[i-1].control)i--;d.index=i}
+      d.restored=new Date().toISOString();
+    }finally{cur=keep}
+    return d;
+  }};
+}
+
+// Sicherungsbild zeichnen (deutlich anders als die Ergebniskarte – darf nicht in edhu landen)
+function bkCanvas(info){
+  const W=1000,H=620,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const text=(s,x,y,size,col,weight='bold',al='center')=>{g.font=`${weight} ${size}px system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif`;g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y)};
+  g.fillStyle='#eef3f8';g.fillRect(0,0,W,H);
+  g.fillStyle='#2f4b66';g.fillRect(0,0,W,110);
+  text('💾 SICHERUNG – keine Abgabe!',W/2,68,44,'#fff');
+  text('Nicht in edhu hochladen. Nur aufheben, falls dein Fortschritt weg ist.',W/2,160,27,'#8a2c2c','600');
+  text(`${info.name} · ${info.klasse}`,W/2,225,36,'#1f2a37');
+  text(info.what,W/2,272,30,'#1f2a37','600');
+  text(info.stand,W/2,315,27,'#4b5563','normal');
+  g.fillStyle='#fff';g.strokeStyle='#2f4b66';g.lineWidth=4;
+  if(g.roundRect){g.beginPath();g.roundRect(60,350,W-120,140,22);g.fill();g.stroke()}else{g.fillRect(60,350,W-120,140);g.strokeRect(60,350,W-120,140)}
+  text('Dein Code:',W/2,392,26,'#4b5563','600');
+  const cs=bkGroups(info.code);let fs=64;g.font=`bold ${fs}px ui-monospace,Consolas,"Courier New",monospace`;while(g.measureText(cs).width>W-160&&fs>30){fs-=2;g.font=`bold ${fs}px ui-monospace,Consolas,"Courier New",monospace`}
+  g.fillStyle='#111';g.textAlign='center';g.fillText(cs,W/2,462);
+  text('Fortschritt weg? Link öffnen → Name eingeben → „Fortschritt verloren?“',W/2,545,25,'#1f2a37','600');
+  text(`gesichert am ${info.date}`,W/2,590,22,'#6b7280','normal');
+  return c;
+}
+// PNG-Text-Abschnitt (tEXt) mit dem Code einfügen – so lässt sich das Bild später direkt einlesen
+const BK_CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function bkCrc(b){let c=0xffffffff;for(let i=0;i<b.length;i++)c=BK_CRC[(c^b[i])&255]^(c>>>8);return(c^0xffffffff)>>>0}
+function bkPngWithCode(buf,code){
+  const src=new Uint8Array(buf),kw='lerntrainer-sicherung',data=new TextEncoder().encode(kw+'\0'+code);
+  const type=new TextEncoder().encode('tEXt'),chunk=new Uint8Array(12+data.length),dv=new DataView(chunk.buffer);
+  dv.setUint32(0,data.length);chunk.set(type,4);chunk.set(data,8);dv.setUint32(8+data.length,bkCrc(chunk.subarray(4,8+data.length)));
+  const at=src.length-12;   // vor IEND
+  const out=new Uint8Array(src.length+chunk.length);out.set(src.subarray(0,at));out.set(chunk,at);out.set(src.subarray(at),at+chunk.length);return out;
+}
+function bkCodeFromPng(buf){
+  const b=new Uint8Array(buf),dv=new DataView(b.buffer,b.byteOffset,b.byteLength);
+  if(b.length<20||b[1]!==0x50||b[2]!==0x4e||b[3]!==0x47)return null;
+  let p=8;while(p+12<=b.length){const len=dv.getUint32(p),type=String.fromCharCode(...b.subarray(p+4,p+8));
+    if(type==='tEXt'){const t=new TextDecoder().decode(b.subarray(p+8,p+8+len)),z=t.indexOf('\0');if(t.slice(0,z)==='lerntrainer-sicherung')return t.slice(z+1)}
+    if(type==='IEND')break;p+=12+len}
+  return null;
+}
+let bkLast=null;   // {code,fname,note} der letzten Sicherung (für den Pause-Bildschirm)
+function bkSave(){
+  if(!cur||cur.preview)return;
+  let code;try{code=bkEncode()}catch(e){console.error(e);bkLast={err:true};return}
+  const isV=cur.h==='V',U=cur.unit,d=new Date(),p=n=>String(n).padStart(2,'0');
+  const what=isV?vTitle(U):`HÜ ${hwNo(U,cur.h)}: ${U.homeworks[cur.h-1].title}`;
+  const stand=isV?`Stand ${vStats(cur.v,U).pct} % · Übungszeit ${fmt(cur.v.seconds)}`:`Stand ${progress(cur.d).pct} % · ${fmt(cur.d.seconds)} Lernzeit`;
+  const fname=`Sicherung_${isV?'Vokabeln_'+String(U.id).replace(/[^A-Za-z0-9]+/g,'-'):'HUE'+hwNo(U,cur.h)}_${cur.u.name.replace(/[^A-Za-z0-9ÄÖÜäöüß]+/g,'_')}_${p(d.getDate())}-${p(d.getMonth()+1)}_${p(d.getHours())}-${p(d.getMinutes())}.png`;
+  bkLast={code,fname,note:''};
+  const c=bkCanvas({name:cur.u.name,klasse:cur.u.klasse,what,stand,code,date:dateStr(d)});
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const done=msg=>{bkLast.note=msg;const el=$('#bknote');if(el)el.innerHTML=msg};
+  c.toBlob(b=>{if(!b)return done('Das Bild konnte nicht gespeichert werden – schreib dir den Code ab.');
+    b.arrayBuffer().then(buf=>{
+      const blob=new Blob([bkPngWithCode(buf,code)],{type:'image/png'}),file=new File([blob],fname,{type:'image/png'});
+      if(mobile&&navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:'Sicherung'}).catch(()=>{});done('Tippe auf „Bild sichern“ – dann ist die Sicherung in deinen Fotos.')}
+      else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+        done(`✓ Sicherungsbild gespeichert: <b>${esc(fname)}</b> im Ordner „Downloads“.`)}
+    }).catch(()=>done('Das Bild konnte nicht gespeichert werden – schreib dir den Code ab.'))},'image/png');
+}
+function bkBox(){
+  if(!bkLast||cur?.preview)return'';
+  if(bkLast.err)return`<div class="fb bad">Die Sicherung hat leider nicht geklappt. Dein Fortschritt ist trotzdem auf diesem Gerät gespeichert.</div>`;
+  return`<div class="bkbox"><div class="note">💾 Deine Sicherung – Code:</div><div class="bkcode">${bkGroups(bkLast.code)}</div>
+  <p class="note" id="bknote">${bkLast.note||'Sicherungsbild wird gespeichert …'}</p>
+  <p class="note">Ist dein Fortschritt einmal weg (oder du willst auf einem anderen Gerät weitermachen): denselben Link öffnen, Name und Klasse eingeben, auf <b>„Fortschritt verloren?“</b> tippen und das Bild auswählen – oder den Code abtippen.</p></div>`;
+}
+// Startseite: Sicherung laden
+let bkMsg=null;   // {ok:bool,html}
+function bkPanel(){
+  const open=!!bkMsg&&!bkMsg.ok;
+  return`<details class="bkload"${open?' open':''}><summary>🔄 Fortschritt verloren? Sicherung laden</summary>
+  <p class="note">Zuerst oben <b>Name und Klasse genau so</b> eintragen wie auf deinem Sicherungsbild. Dann:</p>
+  <p><input type="file" id="bkfile" accept="image/png,image/*" hidden><button class="secondary small" data-act="bk-pick">🖼 Sicherungsbild auswählen</button> <span class="note">(am selben Gerät – meist im Ordner „Downloads“)</span></p>
+  <p class="note">oder den Code abtippen (Leerzeichen sind egal):</p>
+  <div class="bkrow"><input id="bkcode" class="input" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7RD 2MXQ 9FTA …"><button class="small" data-act="bk-code">Wiederherstellen</button></div>
+  ${bkMsg&&!bkMsg.ok?`<div class="fb bad" style="margin-top:8px">${bkMsg.html}</div>`:''}</details>
+  ${bkMsg?.ok?`<div class="fb good">${bkMsg.html}</div>`:''}`;
+}
+function bkRestore(raw,fromImg){
+  const {name,k}=readUser();bkMsg=null;
+  const fail=html=>{bkMsg={ok:false,html};const el=$('#bkp');if(el)el.innerHTML=bkPanel();else renderHome()};
+  if(!raw)return fail(fromImg?'In diesem Bild steckt keine Sicherung. Hast du das richtige Bild gewählt (es heißt „Sicherung_…“)? Sonst tipp den Code vom Bild ab.':'Bitte tippe zuerst deinen Code ein.');
+  const np=nameProblem(name);if(np)return fail(esc(np));
+  if(!k)return fail('Bitte gib zuerst oben deine Klasse ein.');
+  const r=bkDecode(raw,name,k);if(r.err)return fail(r.err);
+  const U=r.U,h=r.h,label=h==='V'?vTitle(U):`HÜ ${hwNo(U,h)}`;
+  if(FOCUS&&(UNITS[FOCUS.ui]!==U||String(FOCUS.h)!==String(h)))return fail(`Diese Sicherung gehört zu <b>${esc(unitLabel(U))} – ${esc(label)}</b>. Öffne bitte den Link für diese Aufgabe und lade sie dort.`);
+  const key=userKey(name,k);store.users[key]??={name,klasse:k,units:{}};const u=store.users[key];u.units[U.id]??={};
+  const old=h==='V'?u.units[U.id].voc:u.units[U.id][h];
+  const neu=r.make();
+  if(h==='V'){
+    const ns=vStats(neu,U).pct;
+    if(old&&(vStats(old,U).pct>=ns&&(old.seconds||0)>=neu.seconds))return fail(`Auf diesem Gerät bist du schon gleich weit oder weiter (Stand ${vStats(old,U).pct} %). Die Sicherung brauchst du hier nicht – tippe einfach unten auf die Aufgabe.`);
+    if(old?.submitted)neu.submitted=old.submitted;
+    if(old&&Object.keys(old.items||{}).length&&!confirm(`Auf diesem Gerät gibt es schon einen Stand (${vStats(old,U).pct} %). Durch die Sicherung ersetzen (${ns} %)?`))return;
+    u.units[U.id].voc=neu;save();bkMsg={ok:true,html:`✓ Sicherung geladen: <b>${esc(vTitle(U))}</b> · Stand ${ns} %. Tippe unten auf die Aufgabe, um weiterzuüben.`};
+  }else{
+    const prog=x=>progress(x,U,h);
+    if(old?.finished)return fail('Diese Hausübung ist auf diesem Gerät schon abgegeben. Eine Sicherung kann sie nicht mehr ändern.');
+    if(old&&prog(old).done>=prog(neu).done&&(old.seconds||0)>=neu.seconds)return fail(`Auf diesem Gerät bist du schon gleich weit oder weiter (Stand ${prog(old).pct} %). Die Sicherung brauchst du hier nicht – tippe einfach unten auf die Hausübung.`);
+    if(old&&(old.seconds||0)>30&&!confirm(`Auf diesem Gerät gibt es schon einen Stand (${prog(old).pct} %). Durch die Sicherung ersetzen (${prog(neu).pct} %)?`))return;
+    u.units[U.id][h]=neu;save();bkMsg={ok:true,html:`✓ Sicherung geladen: <b>${esc(label)}</b> · Stand ${prog(neu).pct} % · ${fmt(neu.seconds)} Lernzeit. Tippe unten auf die Hausübung, um weiterzumachen. Eine Aufgabe, die gerade halb fertig war, beginnt von vorn.`};
+  }
+  store.last={name,klasse:k};save();renderHome();
+}
+
 /* ---------- Pause ---------- */
 function renderPaused(){
   const d=cur.d,P=progress(d);
@@ -1545,7 +1775,7 @@ function renderPaused(){
     :`<div class="rbig paused">${P.pct} %</div><div class="rbiglabel">dein Stand jetzt · ${P.done} von ${P.total} Aufgaben · ${fmt(d.seconds)} Lernzeit</div>`}
   <div class="fb bad" style="text-align:left"><b>Das ist keine Ergebniskarte!</b> Ein Foto von diesem Bildschirm zählt nicht als Abgabe.<br>So gibst du ab: Mach die Hausübung fertig (dann bekommst du <b>${P.goal}</b>) oder tippe auf <b>„Vorzeitig abgeben“</b>. Erst dann erscheint deine Ergebniskarte.</div>
   ${dl}<p><button data-act="resume">▶ Weitermachen</button></p>
-  <p class="note">Dein Fortschritt ist gespeichert, die Uhr steht still. Du kannst die Seite jetzt schließen. Später einfach <b>denselben Link auf demselben Gerät</b> öffnen und deinen Namen eingeben – dann geht es genau hier weiter.</p></div></div>`;
+  <p class="note">Dein Fortschritt ist gespeichert, die Uhr steht still. Du kannst die Seite jetzt schließen. Später einfach denselben Link öffnen und deinen Namen eingeben – dann geht es genau hier weiter.</p>${bkBox()}</div></div>`;
 }
 function renderEndAsk(){
   const d=cur.d,P=progress(d);
@@ -1562,8 +1792,8 @@ function renderEndAsk(){
   <p>Nach dem Abgeben kannst du <b>nicht mehr weitermachen</b>.</p>
   <p><button data-act="resume">▶ Weitermachen</button></p>
   <p><button class="secondary" data-act="endconfirm">Trotzdem jetzt mit ${now} % abgeben</button></p>
-  <p class="note">Du willst nur kurz aufhören und später weitermachen? Dann tippe auf <b>⏸ Pause</b> – das ist keine Abgabe.</p>
-  <p><button class="secondary small" data-act="pause">⏸ Pause</button></p></section>`;
+  <p class="note">Du willst nur aufhören und später weitermachen? Dann tippe auf <b>⏸ Pause &amp; sichern</b> – das ist keine Abgabe.</p>
+  <p><button class="secondary small" data-act="pause">⏸ Pause &amp; sichern</button></p></section>`;
 }
 
 /* ---------- Nachüben (nach der Abgabe – nur für das Kind, die Karte ändert sich nicht) ----------
@@ -1665,10 +1895,11 @@ function renderHome(){
   <div class="two"><label>Vor- und Nachname<input id="name" class="input" autocomplete="off" value="${esc(nn)}" placeholder="z. B. Lena Huber"></label><label>Klasse<input id="klasse" class="input" autocomplete="off" value="${esc(kk)}" placeholder="z. B. 2B"></label></div>
   <label class="lrsbox"><input type="checkbox" id="lrs"> <span><b>Legasthenie / LRS</b> – Rechtschreibfehler zählen dann nicht. <span class="note">Nur wählen, wenn das mit deiner Lehrkraft so abgesprochen ist. Es steht auf deiner Ergebniskarte.</span></span></label>
   ${knownUsers()}
-  <p class="note">Nicht du? Trag deinen eigenen Namen und deine Klasse ein, bevor du startest. Mach die Aufgabe auf <b>demselben Gerät</b> fertig – auf einem anderen Gerät beginnst du von vorn.</p>
+  <p class="note">Nicht du? Trag deinen eigenen Namen und deine Klasse ein, bevor du startest. Hörst du auf, tippe auf <b>⏸ Pause &amp; sichern</b>: Dann bekommst du ein Sicherungsbild – damit kannst du weitermachen, auch wenn dein Fortschritt weg ist oder du ein anderes Gerät nimmst.</p>
+  <div id="bkp">${bkPanel()}</div>
   <div id="hwlist"></div>
-  ${isV?`<p class="note">So funktioniert’s: Ziel ist, dass du <b>alle Wörter sicher schreiben</b> kannst. Jedes Wort lernst du in Stufen: erkennen → im Satz verwenden → mit Hilfe schreiben → ohne Hilfe schreiben. Wörter, die noch nicht sitzen, kommen immer wieder. ${vSpaced(UNITS[FOCUS.ui])?`<b>Wichtig:</b> Ein Wort zählt erst voll, wenn du es an <b>${vDayVal(UNITS[FOCUS.ui]).length} verschiedenen Tagen</b> gewusst hast (${vDayVal(UNITS[FOCUS.ui]).map((x,k)=>`${k+1} ${k?'Tage':'Tag'} = ${x} %`).join(', ')}). <b>Tipp: jeden Tag 10 Minuten.</b> Du kannst mehrmals abgeben; es zählt deine neueste Karte.`:'Es gibt keine Mindestzeit – übe am besten öfter kurz.'} Mit <b>⏸ Pause</b> hörst du auf und machst später über denselben Link weiter. Wenn du fertig bist, tippe auf <b>Abgeben</b>, mach einen Screenshot von der Karte und lade ihn in edhu hoch.</p></section>`:`<p class="note">So funktioniert’s: <b>Ziel sind 100 %</b> – die bekommst du, wenn du alle Aufgaben und am Ende die kurze Lernkontrolle machst. Fehler kosten keine Prozente. Das dauert etwa ${Math.round(CONFIG.minSeconds/60)}–20 Minuten. Bist du schneller als ${Math.round(CONFIG.minSeconds/60)} Minuten, kommen Zusatzaufgaben; nach spätestens ${Math.round(CONFIG.capSeconds/60)} Minuten geht es direkt zur Lernkontrolle. Mit <b>⏸ Pause</b> hörst du auf und machst später über denselben Link weiter – das ist <b>keine</b> Abgabe. Am Ende bekommst du eine <b>Ergebniskarte</b>: Mach davon einen Screenshot und lade ihn in edhu hoch.</p></section>`}`;
-  renderHWList();
+  ${isV?`<p class="note">So funktioniert’s: Ziel ist, dass du <b>alle Wörter sicher schreiben</b> kannst. Jedes Wort lernst du in Stufen: erkennen → im Satz verwenden → mit Hilfe schreiben → ohne Hilfe schreiben. Wörter, die noch nicht sitzen, kommen immer wieder. ${vSpaced(UNITS[FOCUS.ui])?`<b>Wichtig:</b> Ein Wort zählt erst voll, wenn du es an <b>${vDayVal(UNITS[FOCUS.ui]).length} verschiedenen Tagen</b> gewusst hast (${vDayVal(UNITS[FOCUS.ui]).map((x,k)=>`${k+1} ${k?'Tage':'Tag'} = ${x} %`).join(', ')}). <b>Tipp: jeden Tag 10 Minuten.</b> Du kannst mehrmals abgeben; es zählt deine neueste Karte.`:'Es gibt keine Mindestzeit – übe am besten öfter kurz.'} Mit <b>⏸ Pause &amp; sichern</b> hörst du auf und machst später über denselben Link weiter. Wenn du fertig bist, tippe auf <b>Abgeben</b>, mach einen Screenshot von der Karte und lade ihn in edhu hoch.</p></section>`:`<p class="note">So funktioniert’s: <b>Ziel sind 100 %</b> – die bekommst du, wenn du alle Aufgaben und am Ende die kurze Lernkontrolle machst. Fehler kosten keine Prozente. Das dauert etwa ${Math.round(CONFIG.minSeconds/60)}–20 Minuten. Bist du schneller als ${Math.round(CONFIG.minSeconds/60)} Minuten, kommen Zusatzaufgaben; nach spätestens ${Math.round(CONFIG.capSeconds/60)} Minuten geht es direkt zur Lernkontrolle. Mit <b>⏸ Pause &amp; sichern</b> hörst du auf und machst später über denselben Link weiter – das ist <b>keine</b> Abgabe. Am Ende bekommst du eine <b>Ergebniskarte</b>: Mach davon einen Screenshot und lade ihn in edhu hoch.</p></section>`}`;
+  renderHWList();bkMsg=null;
 }
 // Wer hat auf diesem Gerät schon begonnen? → „Weitermachen als …“ (verhindert Neustart wegen anders geschriebenem Namen)
 function knownUsers(){
@@ -1686,7 +1917,7 @@ function renderHWList(){
     let status=over?'Frist abgelaufen – du kannst trotzdem üben':'Noch nicht begonnen – starten',cls='hwbtn';
     if(v?.submitted){status=`✓ Abgegeben · ${v.submitted.wert} % – Karte ansehen oder weiterüben`;cls+=' done'}
     else if(v&&Object.keys(v.items).length&&!vSpaced(U)){const s=vStats(v,U);status=`Stand ${s.pct} % · ${s.c[4]} von ${s.N} Wörtern sicher – weiterüben`}
-    if(v?.late&&!v.submitted&&lateOpen(U,u)){const L=lateNums(v.late.f,vStats(v,U).pct);status=`⏰ Nacharbeiten (zählt halb) · Wertung ${L.now} % · höchstens ${L.max} % – weiterüben`}
+    if(v?.late&&!v.submitted&&lateOpen(U,u)){const L=lateNums(v.late.f,vStats(v,U).pct);status=`⏰ Nacharbeiten (zählt halb) · Gelernt ${vStats(v,U).pct} % · Wertung ${L.now} % · höchstens ${L.max} % – weiterüben`}
     if(vSpaced(U)&&v&&Object.keys(v.items).length&&!over){const s=vStats(v,U),neu=s.N-s.c[4];
       status=`Stand ${s.pct} %${v.submitted?' (abgegeben: '+v.submitted.wert+' %)':''} · Heute: ${s.due?s.due+(s.due===1?' Wort':' Wörter')+' bestätigen':''}${s.due&&neu?' und ':''}${neu?neu+' weiterlernen':''}${!s.due&&!neu?'alles erledigt – an einem anderen Tag wiederkommen':''}`;cls='hwbtn'}
     el.innerHTML=`<div class="unit"><h3>${esc(unitLabel(U))}</h3><div class="hwrow"><button class="${cls}" data-act="start" data-u="${FOCUS.ui}" data-h="V"><b>${esc(vTitle(U))}</b><span class="note">${status}</span></button></div></div>`;return;
@@ -1695,7 +1926,7 @@ function renderHWList(){
     if(FOCUS&&FOCUS.h!==i+1)return'';
     const d=u?.units?.[U.id]?.[i+1],over=FOCUS?.deadline&&Date.now()>FOCUS.deadline,lo=lateOpen(U,u);let status=over?(lo?'Frist abgelaufen – jetzt nacharbeiten (zählt zur Hälfte)':'Nicht begonnen'):'Noch nicht begonnen – starten',cls='hwbtn';
     if(d?.finished){const st=statusOf(d.result);status=(st==='done'?`✓ Erledigt · 100 % · Lernstand ${LS_LABEL[d.result.lvl]}`:`${STATUS_HEAD[st].split(' – ')[0]} · ${d.result.wert} %`)+(st==='early'&&!over?' – du kannst bis zur Frist noch weitermachen':' – Ergebniskarte anzeigen');cls+=' done'}
-    else if(d)status=over&&!d.late?'Frist abgelaufen – Ergebniskarte anzeigen':d.late?(lo?(L=>`⏰ Nacharbeiten (zählt halb) · Wertung ${L.now} % · höchstens ${L.max} % – weitermachen`)(lateNums(d.late.f,progress(d,U,i+1).pct)):'Nacharbeiten ist vorbei – Ergebniskarte anzeigen'):`Begonnen · Stand ${progress(d,U,i+1).pct} % · ${fmt(d.seconds)} Lernzeit – weitermachen (noch nicht abgegeben)`;
+    else if(d)status=over&&!d.late?'Frist abgelaufen – Ergebniskarte anzeigen':d.late?(lo?((L,n)=>`⏰ Nacharbeiten (zählt halb) · Gelernt ${n} % · Wertung ${L.now} % · höchstens ${L.max} % – weitermachen`)(lateNums(d.late.f,progress(d,U,i+1).pct),progress(d,U,i+1).pct):'Nacharbeiten ist vorbei – Ergebniskarte anzeigen'):`Begonnen · Stand ${progress(d,U,i+1).pct} % · ${fmt(d.seconds)} Lernzeit – weitermachen (noch nicht abgegeben)`;
     return`<div class="hwrow"><button class="${cls}" data-act="start" data-u="${ui}" data-h="${i+1}" ${over&&!d&&!lo?'disabled':''}><b>HÜ ${hwNo(U,i+1)} – ${esc(hw.title)}</b><span class="note">${status}</span></button></div>`;
   }).join('')}</div>`).join('');
 }
@@ -2132,7 +2363,7 @@ function shellV(inner){
   <div class="vdist">${s.sp?s.dv.map((_,k)=>`<span>an ${k+1} ${k?'Tagen':'Tag'}${k===s.dv.length-1?' ⭐':''} <b>${s.dd[k]}</b></span>`).reverse().join(''):`<span>sicher <b>${s.c[4]}</b></span>`}<span>1× ohne Hilfe <b>${s.one}</b></span><span>mit Hilfe <b>${s.c[3]-s.one}</b></span>${[2,1,0].map(i=>`<span>${V_NAMES[i]} <b>${s.c[i]}</b></span>`).join('')}</div><div id="clock" class="clock"></div></section>
   ${v.cur?.type!=='dayend'&&vDoneToday()?`<div class="fb good" style="margin:0 0 10px"><b>✓ Für heute bist du fertig (${s.pct} %).</b> Du übst gerade freiwillig – das erhöht deinen Stand heute nicht mehr. Für mehr Prozent: an einem <b>anderen Tag</b> kurz weiterüben. <button class="secondary small" data-act="vpause">Für heute aufhören</button></div>`:''}
   <section class="card" id="task">${inner}</section>
-  <div class="nav"><button class="secondary small" data-act="${cur.preview?'teacher':'vpause'}">${cur.preview?'← Zur Lehrerseite':'⏸ Pause'}</button>${right}</div>`;
+  <div class="nav"><button class="secondary small" data-act="${cur.preview?'teacher':'vpause'}">${cur.preview?'← Zur Lehrerseite':'⏸ Pause & sichern'}</button>${right}</div>`;
   updateClock();
 }
 function renderVPause(){
@@ -2144,7 +2375,7 @@ function renderVPause(){
   <p>Dein Fortschritt ist gespeichert. Du kannst die Seite jetzt schließen.</p>
   ${v.deadline&&!v.submitted?`<p>📅 Abgabe bis <b>${esc(fmtDeadline(v.deadline))}</b></p>`:''}
   <p><button data-act="vresume">▶ Weiterüben</button></p>
-  <p class="note">Tipp: Übe lieber öfter kurz (10–15 Minuten an mehreren Tagen) als einmal lang – so merkst du dir die Wörter besser. Später einfach <b>denselben Link auf demselben Gerät</b> öffnen.</p></section>`;
+  <p class="note">Tipp: Übe lieber öfter kurz (10–15 Minuten an mehreren Tagen) als einmal lang – so merkst du dir die Wörter besser. Später einfach denselben Link öffnen.</p>${bkBox()}</section>`;
 }
 function renderVList(ui){
   const U=UNITS[ui];
@@ -2643,6 +2874,8 @@ document.addEventListener('click',e=>{
       let name,k;if(act==='sim-yes'){const u=store.users[b.dataset.key];if(!u)return;name=u.name;k=u.klasse}
       else{if(!simLast)return;name=simLast.name;k=simLast.k;simSkip.add(userKey(name,k))}
       pendingUser={name,k};if(b.dataset.h==='V')startVocab(+b.dataset.u);else startHW(+b.dataset.u,+b.dataset.h);return}
+    case'bk-pick':$('#bkfile')?.click();return;
+    case'bk-code':bkRestore($('#bkcode')?.value||'',false);return;
     case'start':if(b.dataset.h==='V')startVocab(+b.dataset.u);else startHW(+b.dataset.u,+b.dataset.h);return;
     case'vresume':if(cur?.v){if(!cur.preview&&!cur.v.submitted&&vOver()){vSubmit(vCloseStatus());return}lastActivity=Date.now();cur.v.sessionSec=cur.v.sessionSec||0;view='vocab';if(!cur.v.cur)vNextTask();else{render();window.scrollTo(0,0)}}return;
     case'vpreview':startVocabPreview(+b.dataset.u);return;
@@ -2650,7 +2883,7 @@ document.addEventListener('click',e=>{
     case'vlist':cardData=+b.dataset.u;view='vlist';render();window.scrollTo(0,0);return;
     case'home':save();cur=null;view='home';render();window.scrollTo(0,0);return;
     case'endconfirm':if(cur&&view==='endask'&&cur.d&&!cur.d.finished)endHW('early');return;
-    case'pause':if(cur&&(view==='task'||view==='endask')){cur.d.stepSec=0;clockState='';save();view='paused';render();window.scrollTo(0,0)}return;
+    case'pause':if(cur&&(view==='task'||view==='endask')){cur.d.stepSec=0;clockState='';save();bkSave();view='paused';render();window.scrollTo(0,0)}return;
     case'resume':if(cur){if(hwClosed(cur.d)){endHW(closeStatus(cur.d));return}lastActivity=Date.now();view='task';render();window.scrollTo(0,0)}return;
     case'teacher':cur=null;view='teacher';render();window.scrollTo(0,0);return;
     case'p-open':if(cur?.d?.result){pState();cur.pList=true;view='practice';render();window.scrollTo(0,0)}return;
@@ -2685,7 +2918,7 @@ document.addEventListener('click',e=>{
       case'v-ccc-hide':if(vst?.ccc&&vst.ccc.ph==='look'){vst.ccc.ph='write';vst.msgGood=null;vst.msg='';v.stepSec=0;save();render();focusAnswer()}return;
       case'v-ccc-again':if(vst?.ccc){if(vst.ccc.n>=3){vst.ccc=null;vst.sawSol=true;vst.showSol=true;vst.val='';vst.msgGood=null;vst.msg='Kein Problem – schreib es ab.';save();render();focusAnswer()}else{vStartCCC(vst,'');render()}}return;
       case'v-brk-go':v.brkAt=v.sessionSec+CONFIG.vocabBreak;vNextTask();return;
-      case'vpause':v.stepSec=0;clockState='';save();view='vpause';render();window.scrollTo(0,0);return;
+      case'vpause':v.stepSec=0;clockState='';save();bkSave();view='vpause';render();window.scrollTo(0,0);return;
       case'late-start':lateStart();return;
       case'vcard':cardData=v.submitted;view='card';render();window.scrollTo(0,0);return;
       case'vsubmit':{const s=vStats(v,cur.unit);if(cur.preview){vSubmit('voc');return}
@@ -2774,7 +3007,8 @@ document.addEventListener('input',e=>{
   if(st.showSol){st.showSol=false;$('#sol')?.remove();const m=$('#msg');st.msg='Jetzt schreib die Lösung selbst.';if(m)m.textContent=st.msg}
   saveSoon();
 });
-document.addEventListener('change',e=>{const t=e.target;if(t.closest?.('#sas')){readSAS();refreshTeacher();return}if(t.classList?.contains('clz')&&cur&&(view==='task'||view==='practice')){const st=currentTask().st;if(!st.done){st.vals[+t.dataset.i]=t.value;saveSoon()}}});
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='bkfile'){const f=t.files?.[0];t.value='';if(f)f.arrayBuffer().then(buf=>bkRestore(bkCodeFromPng(buf),true)).catch(()=>bkRestore(null,true));return}if(t.closest?.('#sas')){readSAS();refreshTeacher();return}if(t.classList?.contains('clz')&&cur&&(view==='task'||view==='practice')){const st=currentTask().st;if(!st.done){st.vals[+t.dataset.i]=t.value;saveSoon()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='answer'&&e.target.tagName==='INPUT'){e.preventDefault();view==='vocab'?vCheckWrite():currentTask()?.t==='coach'?coachType():checkTyped()}});
 ['paste','drop'].forEach(ev=>document.addEventListener(ev,e=>{
   if(e.target.id==='answer'||e.target.classList?.contains('clz')){e.preventDefault();const m=$('#msg');if(m){m.textContent='Einfügen ist hier nicht möglich – bitte selbst tippen.';m.className='fb bad'}}
