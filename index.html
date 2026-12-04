@@ -276,7 +276,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.19'
+  version: '10.20'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -358,7 +358,41 @@ function loadStore(){
   catch(e){storageOK=false;return memStore||{last:{},users:{}}}
 }
 let store=loadStore();
-function save(){if(cur?.preview)return;try{localStorage.setItem(CONFIG.storeKey,JSON.stringify(store))}catch(e){storageOK=false;memStore=store}}
+/* Mehrere Tabs/Fenster (ab 10.20): Jeder Tab hat den Stand im Speicher. Früher schrieb jeder Tab beim Speichern seinen
+   GANZEN Stand – ein alter Tab (z. B. Übersicht oder ein zweiter edhu-Link) überschrieb beim Wechseln oder Schließen den
+   neueren Fortschritt aus einem anderen Tab. Jetzt: Jeder Eintrag (eine HÜ, ein Vokabeltraining, ein Fit-Training) trägt
+   _ts = Zeitpunkt der letzten echten Änderung. Vor dem Schreiben wird der Stand auf der Festplatte eingemischt: dort
+   neuere Einträge gewinnen. Speichern beim Wechseln/Schließen (quiet) zählt nicht als Änderung. */
+const tsOf=o=>(o&&o._ts)||0;
+const touch=o=>{if(o)o._ts=Date.now()};
+function curObj(){if(!cur||cur.preview||!cur.u)return null;return cur.sa?cur.d:cur.h==='V'?cur.v:cur.d}
+function rebindCur(){
+  if(!cur||cur.preview||!cur.u)return;const u=store.users?.[userKey(cur.u.name,cur.u.klasse)];if(!u)return;cur.u=u;
+  if(cur.sa){const t=u.satrain?.[cur.sa.key];if(t&&t!==cur.d)cur.d=t;return}
+  const e=cur.unit&&u.units?.[cur.unit.id];if(!e)return;
+  if(cur.h==='V'){if(e.voc&&e.voc!==cur.v)cur.v=e.voc}else if(e[cur.h]&&e[cur.h]!==cur.d)cur.d=e[cur.h];
+}
+function mergeFromDisk(){
+  let disk;try{const raw=localStorage.getItem(CONFIG.storeKey);disk=raw?JSON.parse(raw):null}catch(e){return false}
+  if(!disk||!disk.users)return false;let ch=false;const M=store;M.users??={};
+  for(const [k,ud] of Object.entries(disk.users)){
+    const um=M.users[k];if(!um){M.users[k]=ud;ch=true;continue}
+    um.units??={};
+    for(const [uid,ed] of Object.entries(ud.units||{})){const em=um.units[uid];if(!em){um.units[uid]=ed;ch=true;continue}
+      for(const [h,xd] of Object.entries(ed))if(!(h in em)||tsOf(xd)>tsOf(em[h])){em[h]=xd;ch=true}}
+    if(ud.satrain){um.satrain??={};for(const [t,xd] of Object.entries(ud.satrain))if(!(t in um.satrain)||tsOf(xd)>tsOf(um.satrain[t])){um.satrain[t]=xd;ch=true}}
+    for(const f of ['sa','san'])if(ud[f])um[f]={...ud[f],...(um[f]||{})};
+  }
+  M.links={...(disk.links||{}),...(M.links||{})};if(!M.ovLink&&disk.ovLink)M.ovLink=disk.ovLink;M.last??=disk.last||{};
+  if(ch)rebindCur();
+  return ch;
+}
+function save(quiet){
+  if(cur?.preview)return;
+  try{const o=curObj();if(quiet!==true&&o&&document.visibilityState!=='hidden')touch(o);
+    mergeFromDisk();localStorage.setItem(CONFIG.storeKey,JSON.stringify(store))}
+  catch(e){storageOK=false;memStore=store}
+}
 let saveTimer=null;
 function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(save,400)}
 const userKey=(name,k)=>normName(k)+'|'+normName(name);
@@ -1936,13 +1970,13 @@ function bkApply(r,name,k,ask){
     if(old&&(vStats(old,U).pct>=ns&&(old.seconds||0)>=neu.seconds))return{ok:false,label,same:true,why:`hier schon gleich weit oder weiter (${vStats(old,U).pct} %)`};
     if(old?.submitted)neu.submitted=old.submitted;
     if(ask&&old&&Object.keys(old.items||{}).length&&!confirm(`Auf diesem Gerät gibt es schon einen Stand (${vStats(old,U).pct} %). Durch die Sicherung ersetzen (${ns} %)?`))return{ok:false,label,cancel:true,why:'nicht ersetzt'};
-    u.units[U.id].voc=neu;store.last={name,klasse:k};save();return{ok:true,label,html:`✓ Sicherung geladen: <b>${esc(vTitle(U))}</b> · Stand ${ns} %. Tippe unten auf die Aufgabe, um weiterzuüben.`};
+    touch(neu);u.units[U.id].voc=neu;store.last={name,klasse:k};save();return{ok:true,label,html:`✓ Sicherung geladen: <b>${esc(vTitle(U))}</b> · Stand ${ns} %. Tippe unten auf die Aufgabe, um weiterzuüben.`};
   }
   const prog=x=>progress(x,U,h);
   if(old?.finished)return{ok:false,label,why:'hier schon abgegeben'};
   if(old&&prog(old).done>=prog(neu).done&&(old.seconds||0)>=neu.seconds)return{ok:false,label,same:true,why:`hier schon gleich weit oder weiter (${prog(old).pct} %)`};
   if(ask&&old&&(old.seconds||0)>30&&!confirm(`Auf diesem Gerät gibt es schon einen Stand (${prog(old).pct} %). Durch die Sicherung ersetzen (${prog(neu).pct} %)?`))return{ok:false,label,cancel:true,why:'nicht ersetzt'};
-  u.units[U.id][h]=neu;store.last={name,klasse:k};save();
+  touch(neu);u.units[U.id][h]=neu;store.last={name,klasse:k};save();
   return{ok:true,label,html:`✓ Sicherung geladen: <b>${esc(label)}</b> · Stand ${prog(neu).pct} % · ${fmt(neu.seconds)} Lernzeit. Tippe unten auf die Hausübung, um weiterzumachen. Eine Aufgabe, die gerade halb fertig war, beginnt von vorn.`};
 }
 // Lehrerseite: Übersichts-Links pro Schularbeit und Klasse (mit den Fristen dieser Klasse)
@@ -2026,7 +2060,7 @@ function saTrainStart(){
 function saSync(it){
   const u=cur.u,k0=(it.key[0]==='w'?'w:':'r:')+it.id;
   (it.src||[]).forEach(h=>{const d=u.units?.[it.U.id]?.[h];if(!d?.finished||!d.result)return;
-    d.practice??={items:{},n:0,cur:null,used:{},last:null};d.practice.items[k0]={...(d.practice.items[k0]||{lvl:1,wins:2,lastWin:null,due:0}),done:true}});
+    d.practice??={items:{},n:0,cur:null,used:{},last:null};d.practice.items[k0]={...(d.practice.items[k0]||{lvl:1,wins:2,lastWin:null,due:0}),done:true};touch(d)});
 }
 /* ---------- Nachüben (nach der Abgabe – nur für das Kind, die Karte ändert sich nicht) ----------
    Geübt wird, was am Ende noch unsicher war: Wörter („Noch üben“) und Regeln („Regel üben“).
@@ -3281,8 +3315,14 @@ document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='answe
   if(e.target.id==='answer'||e.target.classList?.contains('clz')){e.preventDefault();const m=$('#msg');if(m){m.textContent='Einfügen ist hier nicht möglich – bitte selbst tippen.';m.className='fb bad'}}
 }));
 ['copy','cut'].forEach(ev=>document.addEventListener(ev,e=>{const el=e.target.closest?e.target:e.target.parentElement;if(el?.closest&&el.closest('.sol,.reading,.cloze,.q,.step'))e.preventDefault()}));
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')save()});
-window.addEventListener('pagehide',save);
+let staleView=false;
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden'){save(true);return}
+  if(mergeFromDisk()||staleView){staleView=false;if(!['teacher'].includes(view))render()}   // anderer Tab hat etwas geändert → neu anzeigen
+});
+window.addEventListener('pagehide',()=>save(true));
+window.addEventListener('storage',e=>{if(e.key!==CONFIG.storeKey||cur?.preview)return;
+  if(mergeFromDisk()){if(document.visibilityState==='hidden')staleView=true;else if(['home','ov'].includes(view))render()}});
 
 /* =====================================================================
    START
