@@ -207,6 +207,24 @@ ul{padding-left:22px}
 .bkload{margin:10px 0;padding:8px 12px;border:1px solid #d9d4e0;border-radius:12px;background:#faf9fc}
 .bkload summary{cursor:pointer;font-weight:600}
 .bkrow{display:flex;gap:8px;align-items:center}.bkrow .input{flex:1;font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
+.wrap.ovwide{max-width:1120px}
+.ovwrap{display:flex;flex-direction:column;gap:12px}
+.ovtop{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.ovname{font-size:1.3rem;font-weight:700;color:var(--ink)}.linkbtn{background:none;border:0;padding:0 4px;color:#7a5b78;text-decoration:underline;font-size:.85rem;cursor:pointer;box-shadow:none;min-height:0}
+.ovsum{text-align:right;display:flex;flex-direction:column}.ovsum b{font-size:1.1rem}
+.ovnext{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#fff;border:2px solid #a31d69;border-radius:14px;padding:10px 14px}.ovnext.done{border-color:#1D9E75}
+.ovu{background:var(--c0);border:1px solid var(--c1);border-radius:16px;padding:12px}
+.ovuh{display:flex;justify-content:space-between;align-items:baseline;margin:0 4px 10px;color:var(--c5)}.ovuh span{font-size:.85rem;color:var(--c4)}
+.ovrow{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:10px}.ovrow.novoc{grid-template-columns:1fr}
+.ovhw{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.ovt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px;background:#fff;border:1px solid #0000001a;border-radius:12px;padding:10px 12px;color:var(--ink);font:inherit;cursor:pointer;box-shadow:none;min-height:0;width:100%}
+.ovt:hover{border-color:var(--c3)}.ovt.voc{background:var(--c1);border-color:var(--c2)}
+.ovn{font-weight:700;color:var(--c5);font-size:.95rem}.ovs{font-size:.8rem;color:#5f5e5a;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.voc .ovs{color:var(--c5)}
+.ovp{font-size:1.6rem;font-weight:700;margin:4px 0 0;color:var(--ink)}.voc .ovp{color:var(--c6)}
+.ovl{font-size:.75rem;color:#5f5e5a;min-height:1.1em}.ovl.warn{color:#b45309;font-weight:600}.voc .ovl{color:var(--c5)}.voc .ovl.warn{color:#9a3412}
+.ovst{color:var(--c4);letter-spacing:2px;font-size:1rem;margin-top:3px}
+.ovfb{display:block;width:100%;height:5px;border-radius:3px;background:#0000000f;overflow:hidden;margin-top:2px}.ovfb i{display:block;height:5px;background:var(--c3)}
+.ovfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
 @media(max-width:560px){.timgs img{max-height:180px}.timgs.one img{max-height:220px}.timgs.three img{max-height:130px}}
 .vthumb{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .vdist{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--muted);margin-bottom:4px}
@@ -257,7 +275,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.16'
+  version: '10.17'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -1053,6 +1071,8 @@ function setHeader(pill,title){$('#pill').textContent=pill;$('#htitle').textCont
 function render(){
   try{glHide()}catch(e){}
   $('#hdr').style.display=view==='card'?'none':'';   // auf der Ergebniskarte kein Kopf → Karte passt auf einen Screenshot
+  document.querySelector('.wrap')?.classList.toggle('ovwide',view==='ov');
+  if(view==='ov'&&OV)return renderMyOv();
   if(view==='teacher')return renderTeacher();
   if(view==='vlist')return renderVList(cardData);
   if(view==='card')return renderCard(cardData);
@@ -1743,26 +1763,192 @@ function bkRestore(raw,fromImg){
   if(!raw)return fail(fromImg?'In diesem Bild steckt keine Sicherung. Hast du das richtige Bild gewählt (es heißt „Sicherung_…“)? Sonst tipp den Code vom Bild ab.':'Bitte tippe zuerst deinen Code ein.');
   const np=nameProblem(name);if(np)return fail(esc(np));
   if(!k)return fail('Bitte gib zuerst oben deine Klasse ein.');
-  const r=bkDecode(raw,name,k);if(r.err)return fail(r.err);
+  let r;
+  if(raw.includes(';')){   // Sicherungsbild „Alles sichern“: den Code für diese Aufgabe heraussuchen
+    const L=raw.split(';').filter(Boolean).map(c=>bkDecode(c,name,k)).filter(x=>!x.err);
+    if(!L.length)return fail('Der Code passt nicht. Prüf zwei Dinge:<br>1. Hast du das richtige Bild gewählt?<br>2. Stehen <b>Name und Klasse genau so</b> da wie auf dem Sicherungsbild?');
+    r=L.find(x=>FOCUS&&UNITS[FOCUS.ui]===x.U&&String(FOCUS.h)===String(x.h));
+    if(!r)return fail('In diesem Sicherungsbild ist diese Aufgabe nicht dabei.');
+  }else{r=bkDecode(raw,name,k);if(r.err)return fail(r.err)}
   const U=r.U,h=r.h,label=h==='V'?vTitle(U):`HÜ ${hwNo(U,h)}`;
   if(FOCUS&&(UNITS[FOCUS.ui]!==U||String(FOCUS.h)!==String(h)))return fail(`Diese Sicherung gehört zu <b>${esc(unitLabel(U))} – ${esc(label)}</b>. Öffne bitte den Link für diese Aufgabe und lade sie dort.`);
+  const res=bkApply(r,name,k,true);
+  if(res.cancel)return;
+  if(!res.ok)return fail(res.same?`Auf diesem Gerät bist du schon gleich weit oder weiter. Die Sicherung brauchst du hier nicht – tippe einfach unten auf die ${h==='V'?'Aufgabe':'Hausübung'}.`:'Diese Hausübung ist auf diesem Gerät schon abgegeben. Eine Sicherung kann sie nicht mehr ändern.');
+  bkMsg={ok:true,html:res.html};store.last={name,klasse:k};save();renderHome();
+}
+/* ---------- Meine Übersicht (Link pro Schularbeit und Klasse) ----------
+   Link: ?ov=1&n=<Nr. der Schularbeit>&k=2B&u=<unit-ids mit .>&f=<id~h~JJJJMMTTHHMM, mit _ getrennt>&s=<Prüfwert>
+   Zeigt pro Unit einen farbigen Block: Hausübungen als Kacheln, Vokabeln rechts in eigener Kachel – mit Frist, Wertung
+   (wie auf der Karte, beim Nacharbeiten halb) und Sternen „Fit für die Schularbeit“. Nur, was auf DIESEM Gerät gespeichert ist.
+   Oben: „Als Nächstes“ (offene Aufgabe mit der nächsten Frist) und „Alles sichern“ (ein Sicherungsbild mit allen Codes). */
+let OV=null,ovEdit=false,ovMsg='',ovTyped=null;
+const ovSig=(n,k,u,f)=>cyrb53([CONFIG.secret,'ov',n||'',classNorm(k),u,f].join('|')).toString(36).slice(-6);
+function ovLink(n,k,units,dls){   // dls: [[unitId,h,bis],…]
+  const u=units.join('.'),f=dls.map(x=>x.join('~')).join('_');
+  return location.href.split('#')[0].split('?')[0]+`?ov=1&n=${encodeURIComponent(n||'')}&k=${encodeURIComponent(k)}&u=${encodeURIComponent(u)}&f=${encodeURIComponent(f)}&s=${ovSig(n,k,u,f)}`;
+}
+function ovParse(qs){
+  const n=qs.get('n')||'',k=qs.get('k')||'',u=qs.get('u')||'',f=qs.get('f')||'';
+  if(qs.get('s')!==ovSig(n,k,u,f))return{bad:true};
+  const units=u.split('.').map(id=>UNITS.find(U=>U.id===id)).filter(Boolean);if(!units.length)return{bad:true};
+  const dl={};f.split('_').filter(Boolean).forEach(e=>{const [id,h,b]=e.split('~');const t=parseBis(b);if(t)dl[id+'|'+h]=t});
+  return{n,k,units,dl};
+}
+const OV_COL=[['#E1F5EE','#9FE1CB','#5DCAA5','#1D9E75','#0F6E56','#085041','#04342C'],['#EEEDFE','#CECBF6','#AFA9EC','#7F77DD','#534AB7','#3C3489','#26215C'],
+  ['#E6F1FB','#B5D4F4','#85B7EB','#378ADD','#185FA5','#0C447C','#042C53'],['#FAEEDA','#FAC775','#EF9F27','#BA7517','#854F0B','#633806','#412402']];
+const ovNoUhr=ms=>{const d=new Date(ms);return`${d.toLocaleDateString('de-AT',{weekday:'short'})} ${d.getDate()}.${d.getMonth()+1}., ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+// Werte einer Kachel: {started, done, wert, fit, line, warn, key, deadline}
+function ovItem(U,u,h){
+  const key=U.id+'|'+h,dl=OV.dl[key]??null,now=Date.now(),lo=lateOpen(U,u),fe=finalEnd(U,u);
+  const soon=t=>t&&t>now&&t-now<2*864e5;
+  if(h==='V'){
+    const v=u?.units?.[U.id]?.voc,s=v&&Object.keys(v.items||{}).length?vStats(v,U):null,dline=dl??null;
+    if(!s){const over=dline&&now>dline;return{key,started:false,wert:null,fit:0,deadline:dline,
+      line:over?(lo?`nacharbeiten${fe?' bis '+fmtDay(fe):''}`:'Frist vorbei'):dline?`Frist ${ovNoUhr(dline)}`:'noch nicht begonnen',warn:over&&lo||soon(dline),open:!over||lo}}
+    const wert=v.late?lateNums(v.late.f,s.pct).now:s.pct,full=s.pct>=100,over=dline&&now>dline;
+    let line=v.submitted?`✓ abgegeben${v.submitted.wert!=null?' ('+v.submitted.wert+' %)':''}`:'in Arbeit',warn=false;
+    if(v.late&&!full){line=lo?`nacharbeiten${fe?' bis '+fmtDay(fe):''}`:'Nacharbeiten vorbei';warn=lo}
+    else if(!full&&dline&&!over){line+=` · Frist ${ovNoUhr(dline)}`;warn=soon(dline)}
+    return{key,started:true,done:full,wert,fit:s.pct,line,warn,deadline:dline,open:!full&&(!over||lo)};
+  }
+  const d=u?.units?.[U.id]?.[h],dline=dl??d?.deadline??null,over=dline&&now>dline;
+  if(!d){return{key,started:false,wert:null,fit:0,deadline:dline,line:over?(lo?`nacharbeiten${fe?' bis '+fmtDay(fe):''}`:'Frist vorbei'):dline?`Frist ${ovNoUhr(dline)}`:'noch nicht begonnen',warn:over&&lo||soon(dline),open:!over||lo}}
+  let fit=0;const keep=cur;try{cur={u,unit:U,h,d,preview:false};fit=prepHW()?.pct??Math.round(progress(d,U,h).pct/2)}catch(e){fit=0}finally{cur=keep}
+  if(d.finished){const p=d.result,st=statusOf(p),wert=p.wert;
+    const canLate=(st==='deadline'||st==='late')&&p.wert<100&&lo&&!(p.ln!=null&&p.ln>=100);
+    const line=st==='done'?'✓ erledigt':st==='early'?(over?'vorzeitig abgegeben':'vorzeitig abgegeben · weitermachen möglich'):p.lf!=null?'↻ nachgearbeitet':'Frist abgelaufen';
+    return{key,started:true,done:st==='done'||(p.ln!=null&&p.ln>=100),wert,fit,line:canLate?`${line} · nacharbeiten${fe?' bis '+fmtDay(fe):''}`:line,warn:canLate,deadline:dline,open:canLate||(st==='early'&&!over)};
+  }
+  const P=progress(d,U,h),wert=d.late?lateNums(d.late.f,P.pct).now:P.pct;
+  if(d.late)return{key,started:true,wert,fit,line:lo?`nacharbeiten${fe?' bis '+fmtDay(fe):''}`:'Nacharbeiten vorbei',warn:lo,deadline:dline,open:lo};
+  return{key,started:true,wert,fit,line:dline?`in Arbeit · Frist ${ovNoUhr(dline)}`:'in Arbeit',warn:soon(dline),deadline:dline,open:true};
+}
+function ovUser(){const L=store.last||{};if(ovEdit||!L.name||(OV.k&&classNorm(L.klasse)!==classNorm(OV.k)))return null;return store.users[userKey(L.name,L.klasse)]||{name:L.name,klasse:L.klasse,units:{},empty:true}}
+function ovStars(x){return FIT_STARS.filter(t=>x>=t).length}
+function renderMyOv(){
+  setHeader('Meine Übersicht',CONFIG.title);view='ov';
+  if(OV.bad){app.innerHTML=`<section class="card"><h2>Dieser Link funktioniert nicht</h2><p>Bitte öffne den Übersichts-Link genau so, wie ihn Herr Wallner in edhu gestellt hat.</p></section>`;return}
+  const u=ovUser();
+  if(!u){const L=store.last||{};const known=Object.values(store.users||{}).filter(x=>!OV.k||classNorm(x.klasse)===classNorm(OV.k));
+    app.innerHTML=`<section class="card"><h2>Meine Übersicht${OV.n?` – ${esc(OV.n)}. Schularbeit`:''}</h2>
+    <div class="two"><label>Vor- und Nachname<input id="name" class="input" autocomplete="off" value="${esc(ovTyped?ovTyped.name:ovEdit?'':L.name||'')}"></label><label>Klasse<input id="klasse" class="input" value="${esc(ovTyped?ovTyped.k:OV.k||L.klasse||'')}"></label></div>
+    ${known.length?`<p class="note">Schon auf diesem Gerät: ${known.map(x=>`<button class="secondary small" data-act="ov-as" data-n="${esc(x.name)}" data-k="${esc(x.klasse)}">${esc(x.name)}</button>`).join(' ')}</p>`:''}
+    ${ovMsg?`<div class="fb bad">${ovMsg}</div>`:''}<p><button data-act="ov-go">Übersicht zeigen</button></p>
+    <p class="note">Die Übersicht zeigt, was auf <b>diesem Gerät</b> gespeichert ist.</p></section>`;ovMsg='';ovTyped=null;return}
+  const units=[...OV.units].sort((a,b)=>UNITS.indexOf(b)-UNITS.indexOf(a));
+  let starsHave=0,starsAll=0;const all=[];
+  const RU=realUnits().slice().reverse();   // feste Farbe pro Unit (älteste zuerst)
+  const blocks=units.map(U=>{const C=OV_COL[Math.max(0,RU.indexOf(U))%OV_COL.length];
+    const hw=U.homeworks.map((H,i)=>{const it=ovItem(U,u,i+1);all.push({U,h:i+1,it,label:`HÜ ${hwNo(U,i+1)}`});starsHave+=ovStars(it.fit);starsAll+=3;return ovTile(it,`HÜ ${hwNo(U,i+1)}`,H.title,C,false)}).join('');
+    let voc='';if(U.vocab){const it=ovItem(U,u,'V');all.push({U,h:'V',it,label:`Vokabeln ${U.title?.split(/\s[–-]\s/)[0]||''}`.trim()});starsHave+=ovStars(it.fit);starsAll+=3;voc=ovTile(it,'📚 Vokabeln',`${vItems(U).length} Wörter`,C,true)}
+    return`<section class="ovu" style="--c0:${C[0]};--c1:${C[1]};--c2:${C[2]};--c3:${C[3]};--c4:${C[4]};--c5:${C[5]};--c6:${C[6]}">
+      <div class="ovuh"><b>${esc(U.title||U.id)}</b><span>${U.homeworks.length} Hausübungen${U.vocab?' · Vokabeln':''}</span></div>
+      <div class="ovrow${U.vocab?'':' novoc'}"><div class="ovhw">${hw}</div>${voc}</div></section>`}).join('');
+  // Als Nächstes: offene Aufgabe mit der nächsten Frist; sonst etwas zum Nacharbeiten
+  const now=Date.now(),open=all.filter(x=>x.it.open&&!x.it.done);
+  const next=open.filter(x=>x.it.deadline&&x.it.deadline>now).sort((a,b)=>a.it.deadline-b.it.deadline)[0]||open.find(x=>!x.it.deadline)||open.find(x=>x.it.warn);
+  const nextHTML=next?`<div class="ovnext"><span>▶ <b>Als Nächstes:</b> ${esc(next.label)} ${next.it.started?'weitermachen':'anfangen'}${next.it.deadline&&next.it.deadline>now?` – Frist ${esc(ovNoUhr(next.it.deadline))}`:next.it.warn?' – nacharbeiten (zählt halb)':''}</span><button class="small" data-act="ov-open" data-key="${esc(next.it.key)}">Los geht’s</button></div>`
+    :`<div class="ovnext done"><span>🎉 <b>Alles erledigt!</b> Zum Üben für die Schularbeit kannst du bei jeder Hausübung „Nachüben“ machen.</span></div>`;
+  const sd=saDay(units[0],u),days=sd!=null?Math.round((sd-new Date().setHours(0,0,0,0))/864e5):null;
+  const saLine=sd!=null&&days>=0?`📅 ${OV.n?esc(OV.n)+'. ':''}Schularbeit ${esc(fmtDay(sd))} · ${days===0?'heute':days===1?'morgen':'noch '+days+' Tage'}`:OV.n?`📅 ${esc(OV.n)}. Schularbeit`:'';
+  const canBk=all.some(x=>x.it.started&&(x.h==='V'||!u.units?.[x.U.id]?.[x.h]?.finished));
+  app.innerHTML=`<div class="ovwrap">
+  <div class="ovtop"><div><div class="ovname">${esc(u.name)} · ${esc(u.klasse)} <button class="linkbtn" data-act="ov-edit">nicht du?</button></div><div class="note">${saLine}</div></div>
+   <div class="ovsum"><span class="note">Meine Übersicht · keine Abgabe</span><b>★ ${starsHave} von ${starsAll} Sternen</b></div></div>
+  ${u.empty?`<div class="fb">Auf diesem Gerät ist für <b>${esc(u.name)}</b> noch nichts gespeichert.</div>`:''}
+  ${nextHTML}${ovMsg?`<div class="fb">${ovMsg}</div>`:''}
+  ${blocks}
+  <div class="ovfoot"><span class="note">★ = Fit für die Schularbeit (1 Stern ab 81, 2 ab 91, 3 bei 100). Die Prozent sind deine Wertung, wie auf der Ergebniskarte.</span>
+   <span>${canBk?`<button class="secondary small" data-act="ov-bk">💾 Alles sichern</button> `:''}<input type="file" id="ovfile" accept="image/png,image/*" hidden><button class="secondary small" data-act="ov-load">🔄 Sicherung laden</button></span></div></div>`;
+  ovMsg='';
+}
+function ovTile(it,title,sub,C,voc){
+  const n=ovStars(it.fit),stars='★'.repeat(n)+'☆'.repeat(3-n);
+  return`<button class="ovt${voc?' voc':''}${it.done?' fin':''}" data-act="ov-open" data-key="${esc(it.key)}">
+    <span class="ovn">${esc(title)}</span><span class="ovs">${esc(sub)}</span>
+    <span class="ovp">${it.wert==null?'–':it.wert+' %'}</span>
+    <span class="ovl${it.warn?' warn':''}">${esc(it.line)}</span>
+    <span class="ovst" title="Fit für die Schularbeit">${stars}</span><span class="ovfb"><i style="width:${Math.max(0,Math.min(100,it.fit))}%"></i></span></button>`;
+}
+function ovOpen(key){
+  const l=store.links?.[key];
+  if(l){location.href=l;return}
+  const [id,h]=key.split('|'),U=UNITS.find(x=>x.id===id);
+  alert(`${h==='V'?vTitle(U):'HÜ '+hwNo(U,+h)}: Öffne bitte den Link in edhu.\n\nWenn du ihn einmal auf diesem Gerät geöffnet hast, kommst du ab dann auch von hier aus hin.`);
+}
+// Alles sichern: ein Bild, darin alle Codes (je Zeile ein Code – auch zum Abtippen für einzelne Aufgaben)
+function ovBackup(){
+  const u=ovUser();if(!u)return;const rows=[],codes=[],keep=cur;
+  try{[...OV.units].sort((a,b)=>UNITS.indexOf(b)-UNITS.indexOf(a)).forEach(U=>{
+    U.homeworks.forEach((H,i)=>{const d=u.units?.[U.id]?.[i+1];if(!d||d.finished)return;cur={u,unit:U,h:i+1,d,preview:false};
+      const c=bkEncode();codes.push(c);rows.push({what:`HÜ ${hwNo(U,i+1)}`,stand:`Stand ${progress(d,U,i+1).pct} %`,code:c})});
+    const v=u.units?.[U.id]?.voc;if(v&&Object.keys(v.items||{}).length){cur={u,unit:U,h:'V',v,preview:false};const c=bkEncode();codes.push(c);rows.push({what:`Vokabeln ${U.title?.split(/\s[–-]\s/)[0]||''}`,stand:`Stand ${vStats(v,U).pct} %`,code:c})}
+  })}catch(e){console.error(e)}finally{cur=keep}
+  if(!codes.length){ovMsg='Es gibt noch nichts zu sichern.';return renderMyOv()}
+  const W=1000,H=250+rows.length*62,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+  const text=(s,x,y,size,col,weight='bold',al='center',font='system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif')=>{g.font=`${weight} ${size}px ${font}`;g.fillStyle=col;g.textAlign=al;g.fillText(s,x,y)};
+  g.fillStyle='#eef3f8';g.fillRect(0,0,W,H);g.fillStyle='#2f4b66';g.fillRect(0,0,W,100);
+  text('💾 SICHERUNG – keine Abgabe!',W/2,64,42,'#fff');
+  text(`${u.name} · ${u.klasse}${OV.n?` · alles zur ${OV.n}. Schularbeit`:''}`,W/2,150,30,'#1f2a37');
+  text('Nicht in edhu hochladen. Fortschritt weg? Übersicht öffnen → „Sicherung laden“ → dieses Bild.',W/2,190,21,'#8a2c2c','600');
+  rows.forEach((r,i)=>{const y=245+i*62;g.fillStyle='#fff';g.fillRect(50,y-36,W-100,52);
+    text(r.what,70,y,24,'#1f2a37','bold','left');text(r.stand,330,y,22,'#4b5563','normal','left');
+    let fs=26;g.font=`bold ${fs}px ui-monospace,Consolas,monospace`;while(g.measureText(bkGroups(r.code)).width>540&&fs>14){fs--;g.font=`bold ${fs}px ui-monospace,Consolas,monospace`}
+    text(bkGroups(r.code),W-70,y,fs,'#111','bold','right','ui-monospace,Consolas,"Courier New",monospace')});
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  text(`gesichert am ${dateStr(d)}`,W/2,H-18,20,'#6b7280','normal');
+  const fname=`Sicherung_Alles${OV.n?'_'+OV.n+'SA':''}_${u.name.replace(/[^A-Za-z0-9ÄÖÜäöüß]+/g,'_')}_${p(d.getDate())}-${p(d.getMonth()+1)}_${p(d.getHours())}-${p(d.getMinutes())}.png`;
+  c.toBlob(b=>b&&b.arrayBuffer().then(buf=>{const blob=new Blob([bkPngWithCode(buf,codes.join(';'))],{type:'image/png'}),file=new File([blob],fname,{type:'image/png'});
+    const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if(mobile&&navigator.canShare&&navigator.canShare({files:[file]}))navigator.share({files:[file],title:'Sicherung'}).catch(()=>{});
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fname;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+    ovMsg=`✓ Sicherungsbild gespeichert: <b>${esc(fname)}</b> (${rows.length} ${rows.length===1?'Aufgabe':'Aufgaben'}) – im Ordner „Downloads“. Fertig abgegebene Hausübungen sind nicht dabei, die hast du schon abgegeben.`;renderMyOv()}),'image/png');
+}
+// Sicherung laden in der Übersicht: alle Codes im Bild, jeweils nur wenn die Sicherung weiter ist als der Stand hier
+function ovRestore(raw){
+  const u0=ovUser();if(!u0)return;const name=u0.name,k=u0.klasse;
+  if(!raw){ovMsg='In diesem Bild steckt keine Sicherung. Hast du das richtige Bild gewählt (es heißt „Sicherung_…“)?';return renderMyOv()}
+  const out=[];let bad=0;
+  raw.split(';').filter(Boolean).forEach(code=>{const r=bkDecode(code,name,k);if(r.err){bad++;return}
+    const res=bkApply(r,name,k,false);out.push(res.label+': '+(res.ok?'✓ geladen':res.why))});
+  ovMsg=out.length?out.map(esc).join('<br>'):'';
+  if(bad&&!out.length)ovMsg='Diese Sicherung gehört nicht zu diesem Namen. Steht oben dein Name genau so wie auf dem Sicherungsbild?';
+  else if(bad)ovMsg+=`<br>${bad} Code(s) passen nicht zu diesem Namen.`;
+  renderMyOv();
+}
+// Übernimmt eine entschlüsselte Sicherung → {ok, label, why, html}
+function bkApply(r,name,k,ask){
+  const U=r.U,h=r.h,label=h==='V'?vTitle(U):`HÜ ${hwNo(U,h)}`;
   const key=userKey(name,k);store.users[key]??={name,klasse:k,units:{}};const u=store.users[key];u.units[U.id]??={};
-  const old=h==='V'?u.units[U.id].voc:u.units[U.id][h];
-  const neu=r.make();
+  const old=h==='V'?u.units[U.id].voc:u.units[U.id][h],neu=r.make();
   if(h==='V'){
     const ns=vStats(neu,U).pct;
-    if(old&&(vStats(old,U).pct>=ns&&(old.seconds||0)>=neu.seconds))return fail(`Auf diesem Gerät bist du schon gleich weit oder weiter (Stand ${vStats(old,U).pct} %). Die Sicherung brauchst du hier nicht – tippe einfach unten auf die Aufgabe.`);
+    if(old&&(vStats(old,U).pct>=ns&&(old.seconds||0)>=neu.seconds))return{ok:false,label,same:true,why:`hier schon gleich weit oder weiter (${vStats(old,U).pct} %)`};
     if(old?.submitted)neu.submitted=old.submitted;
-    if(old&&Object.keys(old.items||{}).length&&!confirm(`Auf diesem Gerät gibt es schon einen Stand (${vStats(old,U).pct} %). Durch die Sicherung ersetzen (${ns} %)?`))return;
-    u.units[U.id].voc=neu;save();bkMsg={ok:true,html:`✓ Sicherung geladen: <b>${esc(vTitle(U))}</b> · Stand ${ns} %. Tippe unten auf die Aufgabe, um weiterzuüben.`};
-  }else{
-    const prog=x=>progress(x,U,h);
-    if(old?.finished)return fail('Diese Hausübung ist auf diesem Gerät schon abgegeben. Eine Sicherung kann sie nicht mehr ändern.');
-    if(old&&prog(old).done>=prog(neu).done&&(old.seconds||0)>=neu.seconds)return fail(`Auf diesem Gerät bist du schon gleich weit oder weiter (Stand ${prog(old).pct} %). Die Sicherung brauchst du hier nicht – tippe einfach unten auf die Hausübung.`);
-    if(old&&(old.seconds||0)>30&&!confirm(`Auf diesem Gerät gibt es schon einen Stand (${prog(old).pct} %). Durch die Sicherung ersetzen (${prog(neu).pct} %)?`))return;
-    u.units[U.id][h]=neu;save();bkMsg={ok:true,html:`✓ Sicherung geladen: <b>${esc(label)}</b> · Stand ${prog(neu).pct} % · ${fmt(neu.seconds)} Lernzeit. Tippe unten auf die Hausübung, um weiterzumachen. Eine Aufgabe, die gerade halb fertig war, beginnt von vorn.`};
+    if(ask&&old&&Object.keys(old.items||{}).length&&!confirm(`Auf diesem Gerät gibt es schon einen Stand (${vStats(old,U).pct} %). Durch die Sicherung ersetzen (${ns} %)?`))return{ok:false,label,cancel:true,why:'nicht ersetzt'};
+    u.units[U.id].voc=neu;store.last={name,klasse:k};save();return{ok:true,label,html:`✓ Sicherung geladen: <b>${esc(vTitle(U))}</b> · Stand ${ns} %. Tippe unten auf die Aufgabe, um weiterzuüben.`};
   }
-  store.last={name,klasse:k};save();renderHome();
+  const prog=x=>progress(x,U,h);
+  if(old?.finished)return{ok:false,label,why:'hier schon abgegeben'};
+  if(old&&prog(old).done>=prog(neu).done&&(old.seconds||0)>=neu.seconds)return{ok:false,label,same:true,why:`hier schon gleich weit oder weiter (${prog(old).pct} %)`};
+  if(ask&&old&&(old.seconds||0)>30&&!confirm(`Auf diesem Gerät gibt es schon einen Stand (${prog(old).pct} %). Durch die Sicherung ersetzen (${prog(neu).pct} %)?`))return{ok:false,label,cancel:true,why:'nicht ersetzt'};
+  u.units[U.id][h]=neu;store.last={name,klasse:k};save();
+  return{ok:true,label,html:`✓ Sicherung geladen: <b>${esc(label)}</b> · Stand ${prog(neu).pct} % · ${fmt(neu.seconds)} Lernzeit. Tippe unten auf die Hausübung, um weiterzumachen. Eine Aufgabe, die gerade halb fertig war, beginnt von vorn.`};
+}
+// Lehrerseite: Übersichts-Links pro Schularbeit und Klasse (mit den Fristen dieser Klasse)
+function ovTeacherBoxes(){
+  document.querySelectorAll('.ovlinks').forEach(el=>{const c=el.dataset.c,j=+el.dataset.j;
+    const E=(SAS||[]).filter(x=>x.units?.length);
+    if(!E.length){el.innerHTML='<p class="note">📊 Übersichts-Link für die Kinder: zuerst oben bei ① eine Schularbeit mit Units eintragen.</p>';return}
+    el.innerHTML=E.map(x=>{const dls=[];x.units.forEach(id=>{const ui=UNITS.findIndex(U=>U.id===id);if(ui<0)return;const U=UNITS[ui];
+        [...U.homeworks.map((_,i)=>i+1),...(U.vocab?['V']:[])].forEach(h=>{let v=dlInp(ui,h,c)?.value;if(!v)try{v=localStorage.getItem(TKEY_DL+id+':'+h+':'+c)||''}catch(e){}   // auch schon vergangene Fristen
+        if(v)dls.push([id,h,v.replace(/[-T:]/g,'')])})});
+      const l=ovLink(x.n,c,x.units,dls);
+      return`<div class="linkbox k${j}"><b><span class="ktag k${j}">${esc(c)}</span> 📊 Meine Übersicht – ${esc(x.n||'?')}. Schularbeit</b>
+      <p class="note" style="margin:4px 0">Für die Kinder: alle HÜs und Vokabeln dieser Schularbeit als Kacheln, mit Fristen, Wertung und Sternen (zeigt, was auf ihrem Gerät gespeichert ist). Enthält die Fristen von unten – nach einer Änderung neu kopieren.</p>
+      <div class="hwrow" style="margin:0"><input class="input linkout" readonly value="${esc(l)}" style="font-size:.8rem;margin:0"><button class="small kbtn k${j}" data-act="copylink" data-link="${esc(l)}" data-label="${esc(c)} · Übersicht" style="align-self:center">📋 ${esc(c)}-Übersicht kopieren</button></div></div>`}).join('');
+  });
 }
 
 /* ---------- Pause ---------- */
@@ -1896,7 +2082,7 @@ function renderHome(){
   <label class="lrsbox"><input type="checkbox" id="lrs"> <span><b>Legasthenie / LRS</b> – Rechtschreibfehler zählen dann nicht. <span class="note">Nur wählen, wenn das mit deiner Lehrkraft so abgesprochen ist. Es steht auf deiner Ergebniskarte.</span></span></label>
   ${knownUsers()}
   <p class="note">Nicht du? Trag deinen eigenen Namen und deine Klasse ein, bevor du startest. Hörst du auf, tippe auf <b>⏸ Pause &amp; sichern</b>: Dann bekommst du ein Sicherungsbild – damit kannst du weitermachen, auch wenn dein Fortschritt weg ist oder du ein anderes Gerät nimmst.</p>
-  <div id="bkp">${bkPanel()}</div>
+  <div id="bkp">${bkPanel()}</div>${store.ovLink?`<p class="note"><a href="${esc(store.ovLink)}">📊 Meine Übersicht zur Schularbeit</a> – alle Hausübungen und Vokabeln auf einen Blick</p>`:''}
   <div id="hwlist"></div>
   ${isV?`<p class="note">So funktioniert’s: Ziel ist, dass du <b>alle Wörter sicher schreiben</b> kannst. Jedes Wort lernst du in Stufen: erkennen → im Satz verwenden → mit Hilfe schreiben → ohne Hilfe schreiben. Wörter, die noch nicht sitzen, kommen immer wieder. ${vSpaced(UNITS[FOCUS.ui])?`<b>Wichtig:</b> Ein Wort zählt erst voll, wenn du es an <b>${vDayVal(UNITS[FOCUS.ui]).length} verschiedenen Tagen</b> gewusst hast (${vDayVal(UNITS[FOCUS.ui]).map((x,k)=>`${k+1} ${k?'Tage':'Tag'} = ${x} %`).join(', ')}). <b>Tipp: jeden Tag 10 Minuten.</b> Du kannst mehrmals abgeben; es zählt deine neueste Karte.`:'Es gibt keine Mindestzeit – übe am besten öfter kurz.'} Mit <b>⏸ Pause &amp; sichern</b> hörst du auf und machst später über denselben Link weiter. Wenn du fertig bist, tippe auf <b>Abgeben</b>, mach einen Screenshot von der Karte und lade ihn in edhu hoch.</p></section>`:`<p class="note">So funktioniert’s: <b>Ziel sind 100 %</b> – die bekommst du, wenn du alle Aufgaben und am Ende die kurze Lernkontrolle machst. Fehler kosten keine Prozente. Das dauert etwa ${Math.round(CONFIG.minSeconds/60)}–20 Minuten. Bist du schneller als ${Math.round(CONFIG.minSeconds/60)} Minuten, kommen Zusatzaufgaben; nach spätestens ${Math.round(CONFIG.capSeconds/60)} Minuten geht es direkt zur Lernkontrolle. Mit <b>⏸ Pause &amp; sichern</b> hörst du auf und machst später über denselben Link weiter – das ist <b>keine</b> Abgabe. Am Ende bekommst du eine <b>Ergebniskarte</b>: Mach davon einen Screenshot und lade ihn in edhu hoch.</p></section>`}`;
   renderHWList();bkMsg=null;
@@ -2510,7 +2696,7 @@ function refreshTeacher(){
     KL().forEach(c=>{const z=document.querySelector(`.saend[data-sa="${i}"][data-c="${c}"]`);if(z)z.textContent=E.d[c]?`Nacharbeiten bis ${fmtEnd(endOfSa(E.d[c]))}`:''})});
   document.querySelectorAll('.sainfo').forEach(el=>{const U=UNITS[+el.dataset.u],c=el.dataset.c,E=saEntry(U),d=E?.d?.[c];
     el.innerHTML=!E?'<span class="err">⚠ Diese Unit ist bei keiner Schularbeit angehakt – Nacharbeiten ohne Schluss.</span>':!d?`<span class="err">⚠ ${esc(E.n||'?')}. Schularbeit: Datum für die ${esc(c)} fehlt.</span>`:`📝 ${esc(E.n||'?')}. Schularbeit der ${esc(c)} am <b>${esc(fmtDay(parseSa(d.replace(/-/g,''))))}</b> · Nacharbeiten bis ${esc(fmtEnd(endOfSa(d)))}`});
-  renderOverview();
+  renderOverview();ovTeacherBoxes();
 }
 function renderOverview(){
   const el=$('#tover');if(!el)return;const K=KL();
@@ -2549,6 +2735,7 @@ function renderTeacher(){
     <label class="note" style="font-weight:400">Abgabefrist der ${esc(c)} (leer lassen = keine Frist)<input type="datetime-local" class="input dl" data-u="${ui}" data-h="${h}" data-c="${esc(c)}"></label><div class="dlwarn"></div>
     <div class="hwrow" style="margin:0"><input class="input linkout" readonly value="${esc(l)}" style="font-size:.8rem;margin:0"><button class="small kbtn k${j}" data-act="copylink" data-link="${esc(l)}" data-label="${esc(c)} · ${esc(h==='V'?'Vokabeln':'HÜ '+hwNo(U,h))}" style="align-self:center">📋 ${esc(c)}-Link kopieren</button></div></div>`};
   const panel=(c,j)=>`<div class="kpanel k${j}" data-c="${esc(c)}" ${j?'hidden':''}><div class="khead k${j}">Links für die <b>${esc(c)}</b> – nur in die edhu-Aufgaben der ${esc(c)} stellen</div>
+    <div class="ovlinks" data-c="${esc(c)}" data-j="${j}"></div>
     ${UNITS.map((U,ui)=>U.demo?'':`<details class="unit" ${ui===firstReal?'open':''}><summary><h3 style="display:inline">${esc(unitLabel(U))}</h3>${ui===firstReal?'':' <span class="note">(ältere Unit – antippen)</span>'}</summary>
     <p class="note sainfo" data-u="${ui}" data-c="${esc(c)}" style="margin:6px 0"></p>
     ${U.homeworks.map((h,i)=>box(U,ui,i+1,c,j,`HÜ ${hwNo(U,i+1)} – ${esc(h.title)}`)).join('')}
@@ -2874,6 +3061,15 @@ document.addEventListener('click',e=>{
       let name,k;if(act==='sim-yes'){const u=store.users[b.dataset.key];if(!u)return;name=u.name;k=u.klasse}
       else{if(!simLast)return;name=simLast.name;k=simLast.k;simSkip.add(userKey(name,k))}
       pendingUser={name,k};if(b.dataset.h==='V')startVocab(+b.dataset.u);else startHW(+b.dataset.u,+b.dataset.h);return}
+    case'ov-go':{const name=($('#name')?.value||'').trim().replace(/\s+/g,' '),k=($('#klasse')?.value||'').trim(),np=nameProblem(name);
+      ovTyped={name,k};if(np){ovMsg=esc(np);return renderMyOv()}if(!k){ovMsg='Bitte gib deine Klasse ein.';return renderMyOv()}
+      if(OV.k&&classNorm(k)!==classNorm(OV.k)){ovMsg=`Dieser Link ist für die Klasse ${esc(OV.k)}. Frag Herrn Wallner nach dem richtigen Link.`;return renderMyOv()}
+      ovTyped=null;store.last={name,klasse:k};save();ovEdit=false;return renderMyOv()}
+    case'ov-as':store.last={name:b.dataset.n,klasse:b.dataset.k};save();ovEdit=false;return renderMyOv();
+    case'ov-edit':ovEdit=true;return renderMyOv();
+    case'ov-open':return ovOpen(b.dataset.key);
+    case'ov-bk':return ovBackup();
+    case'ov-load':$('#ovfile')?.click();return;
     case'bk-pick':$('#bkfile')?.click();return;
     case'bk-code':bkRestore($('#bkcode')?.value||'',false);return;
     case'start':if(b.dataset.h==='V')startVocab(+b.dataset.u);else startHW(+b.dataset.u,+b.dataset.h);return;
@@ -3008,6 +3204,7 @@ document.addEventListener('input',e=>{
   saveSoon();
 });
 document.addEventListener('change',e=>{const t=e.target;
+  if(t.id==='ovfile'){const f=t.files?.[0];t.value='';if(f)f.arrayBuffer().then(buf=>ovRestore(bkCodeFromPng(buf))).catch(()=>ovRestore(null));return}
   if(t.id==='bkfile'){const f=t.files?.[0];t.value='';if(f)f.arrayBuffer().then(buf=>bkRestore(bkCodeFromPng(buf),true)).catch(()=>bkRestore(null,true));return}if(t.closest?.('#sas')){readSAS();refreshTeacher();return}if(t.classList?.contains('clz')&&cur&&(view==='task'||view==='practice')){const st=currentTask().st;if(!st.done){st.vals[+t.dataset.i]=t.value;saveSoon()}}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='answer'&&e.target.tagName==='INPUT'){e.preventDefault();view==='vocab'?vCheckWrite():currentTask()?.t==='coach'?coachType():checkTyped()}});
 ['paste','drop'].forEach(ev=>document.addEventListener(ev,e=>{
@@ -3059,7 +3256,9 @@ loadUnits(()=>{
     const o={k:qs.get('k')||'',sa:qs.get('sa')||'',san:qs.get('san')||'',sau:qs.get('sau')||''};
     const valid=ui>=0&&(h==='V'?!!UNITS[ui].vocab:h>=1&&h<=UNITS[ui].homeworks.length)&&qs.get('s')===linkSig(qs.get('unit'),h,bis,o)&&(!bis||parseBis(bis))&&(!o.sa||parseSa(o.sa));
     FOCUS=valid?{ui,h,deadline:bis?parseBis(bis):null,k:o.k||null,sa:o.sa||null,san:o.san||null,sau:o.sau?o.sau.split('.'):null}:{bad:true};
+    if(valid){store.links??={};store.links[UNITS[ui].id+'|'+h]=location.href;save()}   // für die Kacheln der Übersicht
   }
+  if(qs.get('ov')==='1'){OV=ovParse(qs);view='ov';if(!OV.bad){store.ovLink=location.href;save()}}
   if(new URLSearchParams(location.search).get('lehrer')==='1')view='teacher';
   render();
   setInterval(tick,1000);

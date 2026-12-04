@@ -55,6 +55,14 @@ Ist der Fortschritt weg oder will ein Kind auf einem anderen Gerät weitermachen
 
 Achtung: Auf iPad/iPhone (Safari) kann ein Stand verloren gehen, wenn die Seite länger als 7 Tage nicht geöffnet wurde. Bei längeren Fristen den Kindern sagen, dass sie den Link mindestens einmal pro Woche öffnen sollen – oder die Sicherung nutzen.
 
+**Meine Übersicht (ab 10.17):** Auf der Lehrerseite steht in jedem Klassen-Reiter (②) ganz oben pro Schularbeit ein Link „📊 Meine Übersicht – 2. Schularbeit“ mit Knopf „📋 2B-Übersicht kopieren“. Den stellst du einmal in edhu. Die Kinder sehen damit alle Hausübungen und Vokabeltrainings der Units dieser Schularbeit als Kacheln (Laptop-Format):
+- ein farbiger Block pro Unit, die Vokabeln immer rechts in einer eigenen Kachel;
+- pro Kachel die **Wertung** (wie auf der Ergebniskarte, beim Nacharbeiten die halbe Wertung; „–“ = noch nicht begonnen), Status oder Frist (orange, wenn die Frist in weniger als 2 Tagen endet oder nachgearbeitet werden kann) und die Sterne „Fit für die Schularbeit“;
+- oben „▶ Als Nächstes“ (die offene Aufgabe mit der nächsten Frist) und die Summe der Sterne;
+- Klick auf eine Kachel öffnet die Aufgabe, wenn das Kind ihren Link auf diesem Gerät schon einmal geöffnet hat; sonst kommt „Öffne den Link in edhu“;
+- unten „💾 Alles sichern“ (ein Sicherungsbild mit den Codes aller nicht abgegebenen Hausübungen und Vokabeltrainings) und „🔄 Sicherung laden“.
+Der Link enthält die Fristen der Klasse, die du unten eingetragen hast – nach einer Änderung neu kopieren. Die Übersicht zeigt nur, was auf dem Gerät des Kindes gespeichert ist, und ist **keine Abgabe**.
+
 **Was die Kinder am Ende abgeben:** eine Ergebniskarte (Screenshot) mit einem dieser Köpfe:
 - **✓ Hausübung erledigt** – 100 %, mit Lernstand aus der Lernkontrolle
 - **⏹ Vorzeitig beendet** – das Kind hat über „Vorzeitig abgeben“ selbst abgeschlossen; die Karte zeigt den erreichten Prozentwert. **Ab 10.9:** Solange die Frist läuft, kann es unter der Karte „▶ Weitermachen“ tippen (mit Rückfrage) und genau dort weiterarbeiten – es zählt voll. Am Ende gibt es eine neue Karte; es zählt die neueste. Nach Fristende geht es nur noch über Nacharbeiten (zählt zur Hälfte).
