@@ -276,7 +276,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.20'
+  version: '10.21'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -2192,7 +2192,9 @@ function renderHome(){
 function knownUsers(){
   if(!FOCUS||FOCUS.bad)return'';const U=UNITS[FOCUS.ui];
   const L=Object.entries(store.users||{}).map(([key,u])=>{const x=u.units?.[U.id];const d=FOCUS.h==='V'?x?.voc:x?.[FOCUS.h];if(!d)return null;
-    const info=FOCUS.h==='V'?(d.submitted?'abgegeben':'Stand '+vStats(d,U).pct+' %'):(d.finished?'fertig – Karte ansehen':'Stand '+progress(d,U,FOCUS.h).pct+' %');
+    // Beim Nacharbeiten die Wertung zeigen (wie überall sonst), nicht den Arbeitsstand – sonst „Stand 13 %“ hier, „Wertung 7 %“ darunter
+    const n=FOCUS.h==='V'?vStats(d,U).pct:progress(d,U,FOCUS.h).pct;
+    const info=d.finished?`fertig · ${d.result.wert} % – Karte ansehen`:FOCUS.h==='V'&&d.submitted&&!d.late?`abgegeben · ${d.submitted.wert} %`:d.late?`Wertung ${lateNums(d.late.f,n).now} % (nacharbeiten)`:`Stand ${n} %`;
     return`<button class="secondary small" data-act="asuser" data-key="${esc(key)}">▶ ${esc(u.name)} (${esc(u.klasse)}) · ${esc(info)}</button>`}).filter(Boolean);
   return L.length?`<div class="fb" style="margin-top:4px"><b>Schon begonnen auf diesem Gerät:</b><div class="nav" style="margin-top:6px">${L.join('')}</div></div>`:'';
 }
