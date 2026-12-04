@@ -61,6 +61,7 @@ Achtung: Auf iPad/iPhone (Safari) kann ein Stand verloren gehen, wenn die Seite 
 - oben „▶ Als Nächstes“ (die offene Aufgabe mit der nächsten Frist) und die Summe der Sterne;
 - Klick auf eine Kachel öffnet die Aufgabe, wenn das Kind ihren Link auf diesem Gerät schon einmal geöffnet hat; sonst kommt „Öffne den Link in edhu“;
 - unten „💾 Alles sichern“ (ein Sicherungsbild mit den Codes aller nicht abgegebenen Hausübungen und Vokabeltrainings) und „🔄 Sicherung laden“.
+- **„🎯 Fit-Training für die Schularbeit“ (ab 10.18):** unter den Units. Gesperrt (🔒 „Zuerst Prozente holen – bei HÜ 8 geht noch etwas“), solange eine HÜ der Schularbeit noch Prozente bringen kann. Sammelt aus allen Hausübungen dieser Schularbeit die Wörter und Regeln, die noch unsicher sind, und übt sie gemischt – wie das Fit-Training einer HÜ (beherrscht = zweimal ohne Hilfe richtig). Die Liste zeigt, aus welcher HÜ jeder Punkt kommt. Wertungen ändern sich nicht („Bringt Sterne, keine Prozente. Nichts abgeben.“); was beherrscht ist, zählt auch im Fit-Training der jeweiligen HÜ und bringt dort Sterne. Ist alles andere erledigt, schlägt „Als Nächstes“ dieses Üben vor. Vokabeln übt man weiter im Vokabeltraining.
 Der Link enthält die Fristen der Klasse, die du unten eingetragen hast – nach einer Änderung neu kopieren. Die Übersicht zeigt nur, was auf dem Gerät des Kindes gespeichert ist, und ist **keine Abgabe**.
 
 **Was die Kinder am Ende abgeben:** eine Ergebniskarte (Screenshot) mit einem dieser Köpfe:
@@ -104,7 +105,7 @@ Der Link enthält die Fristen der Klasse, die du unten eingetragen hast – nach
 
 **Beispiel-Unit:** Auf der Lehrerseite gibt es „Beispiel · Neue Aufgabentypen“ mit allen Aufgabentypen zum Ausprobieren (nur Vorschau, keine Schüler-Links).
 
-**Nachüben:** Unter der Ergebniskarte können die Kinder die Wörter und Regeln nachüben, die noch unsicher waren – bis sie „beherrscht“ sind (zweimal ohne Hilfe richtig). Das ist nur für die Kinder, die abgegebene Karte ändert sich dabei nicht.
+**🎯 Fit-Training (früher „Nachüben“, ab 10.19):** Unter der Ergebniskarte können die Kinder die Wörter und Regeln trainieren, die noch unsicher waren – bis sie „beherrscht“ sind (zweimal ohne Hilfe richtig). Überall steht dazu: **„Bringt Sterne, keine Prozente. Nichts abgeben.“** Die Karte und die Wertung ändern sich nicht. **Erst Prozente holen, dann trainieren:** Solange die HÜ noch Prozente bringen kann (Weitermachen vor der Frist, Nacharbeiten danach), ist das Training gesperrt – dort steht „🔒 Zuerst nacharbeiten – nur das bringt Prozent“ mit Knopf. So verwechseln die Kinder Training (Sterne) nicht mit Nacharbeiten (halbe Prozente, neue Karte über Teams).
 
 **Nach Fristende – Nacharbeiten (ab Version 10.7):** Ist die Frist abgelaufen, sehen die Kinder ihre Ergebniskarte (mit „Frist abgelaufen“) und darunter den Knopf **„Jetzt nacharbeiten“**. Sie machen dort weiter, wo sie waren – der bisherige Fortschritt bleibt. Was nach Fristende dazukommt, **zählt zur Hälfte**: Wertung = Stand bei Fristende + (neuer Stand − Stand bei Fristende) ÷ 2. Beispiel: 73 % bei Fristende, danach 100 % → **Wertung 87 %**. Gilt für HÜs und Vokabeltraining; wer noch gar nicht begonnen hatte, startet mit 0 % bei Fristende.
 - **Balken beim Nacharbeiten (ab 10.14):** Damit kein Kind übersieht, dass nur die Hälfte zählt, zeigt der Balken beim Nacharbeiten die **Wertung**, nicht den Arbeitsstand: voller Teil = bis Fristende, gestreifter Teil = nachgearbeitet (zählt halb), grauer Bereich mit 🔒 „geht nicht mehr“ ab dem Höchstwert. Darüber steht (ab 10.16) **„Gelernt: X %“** – wie weit das Kind wirklich ist –, darunter „Wertung jetzt 33 %“ und „höchstens 61 % (noch +28 %)“, dazu das orange Schild „⏰ Nacharbeiten · zählt halb“. Zu sehen oben während der Aufgaben, vor dem Start, auf dem Pause-Bildschirm, im Abgabe-Fenster, in der HÜ-Liste und im Vokabeltraining. Seit 10.13 rechnet auch das Abgabe-Fenster („Fertig machen …“) mit der halben Wertung.
@@ -118,9 +119,9 @@ Der Link enthält die Fristen der Klasse, die du unten eingetragen hast – nach
   - Nach dem Schluss kann niemand mehr nacharbeiten; wer gerade dabei war, bekommt automatisch die Karte „↻ Nachgearbeitet“ mit dem erreichten Stand. Die Karte bleibt abrufbar.
 - Gibst du einem Kind per neuem Link eine **Nachfrist**, zählt das wieder als pünktlich (keine Halbierung).
 
-**„🎯 Fit für die Schularbeit“ (ab 10.7, neu gestaltet in 10.8):** Ein dunkelblaues Feld unter jeder Ergebniskarte – bewusst ganz anders als die Karte und **ohne Prozentzahl**, damit es niemand mit dem HÜ-Ergebnis verwechselt. Es zeigt **0 bis 3 Sterne** und eine Stufe: Am Anfang · Auf dem Weg · ⭐ Gut vorbereitet · ⭐⭐ Sehr gut vorbereitet · ⭐⭐⭐ Bestens vorbereitet, dazu einen Balken mit den drei Sternen, den Schularbeitstermin („noch 12 Tage“) und eine Abhak-Liste „So holst du dir alle 3 Sterne“ mit Knöpfen (z. B. „▶ Nacharbeiten“, „▶ Nachüben“, bei Vokabeln „▶ Üben“).
+**„🎯 Fit für die Schularbeit“ (ab 10.7, neu gestaltet in 10.8):** Ein dunkelblaues Feld unter jeder Ergebniskarte – bewusst ganz anders als die Karte und **ohne Prozentzahl**, damit es niemand mit dem HÜ-Ergebnis verwechselt. Es zeigt **0 bis 3 Sterne** und eine Stufe: Am Anfang · Auf dem Weg · ⭐ Gut vorbereitet · ⭐⭐ Sehr gut vorbereitet · ⭐⭐⭐ Bestens vorbereitet, dazu einen Balken mit den drei Sternen, den Schularbeitstermin („noch 12 Tage“) und eine Abhak-Liste „So holst du dir alle 3 Sterne“ mit Knöpfen (z. B. „▶ Nacharbeiten“, „▶ Trainieren“, bei Vokabeln „▶ Üben“).
 - Es bezieht sich nur auf den Stoff **dieser** HÜ (bzw. dieses Vokabeltrainings).
-- Intern: zur Hälfte erledigte Aufgaben (Nachgearbeitetes zählt hier voll – es geht ums Können, nicht um die Note), zur Hälfte das Ergebnis der Lernkontrolle, das durch Nachüben der unsicheren Wörter/Regeln steigt. Beim Vokabeltraining = Vokabelstand. Sterne ab 81, 91 und 100.
+- Intern: zur Hälfte erledigte Aufgaben (Nachgearbeitetes zählt hier voll – es geht ums Können, nicht um die Note), zur Hälfte das Ergebnis der Lernkontrolle, das durch Fit-Training der unsicheren Wörter/Regeln steigt. Beim Vokabeltraining = Vokabelstand. Sterne ab 81, 91 und 100.
 - Nur für die Kinder; die Ergebniskarte und das Prüfzeichen ändern sich dadurch nicht.
 
 **Fortschritt bleibt erhalten:** Neue Versionen ändern nichts am gespeicherten Stand der Kinder (geprüft: Stand aus Version 10.6 → 10.14 und 10.14 → 10.15, begonnene HÜs, fertige Karten samt Prüfzeichen und Vokabeltraining unverändert). Alte Links ohne Schularbeitstermin bleiben gültig.
@@ -185,7 +186,7 @@ words: {
   wild:    {en: 'wild', de: 'wild', skipGen: true}             // skipGen: nicht automatisch abfragen (z. B. gleich auf Deutsch)
 }
 ```
-**Beispielsätze und Wortgruppen (wichtig für Wiederholungen, Zusatzrunde, Lernkontrolle und Nachüben):**
+**Beispielsätze und Wortgruppen (wichtig für Wiederholungen, Zusatzrunde, Lernkontrolle und Fit-Training):**
 ```js
 rhino:  {en: 'rhino', de: 'Nashorn', cat: 'animal', ex: ['The ___ is very heavy and has got a big horn on its nose.', 'A ___ is big, grey and strong. It can weigh more than two tons.']},
 strong: {en: 'strong', de: 'stark', cat: 'adj', avoid: ['powerful', 'heavy'], ex: 'An elephant can lift a whole tree. It is very ___.'},
@@ -239,7 +240,7 @@ Jede Aufgabe hat `t` (Typ). Optional `topic` ('vocabulary' | 'grammar' | 'readin
 - können die Kinder die Regel nach der Abgabe nachüben.
 **Regeln so fein wie die Erklär-Schritte:** Eine Regel ist ein Lernschritt, der an **einer** Stelle erklärt wird (z. B. „Komparativ: -er + than“, „Schreibweise: bigger, heavier“, „lange Adjektive: more / the most“, „good – better / bad – worse“). Keine Sammelregel wie „Steigerung“. Sonst holt eine Wiederholung nach einem Fehler bei „faster“ womöglich eine Aufgabe mit „more interesting“, das noch gar nicht erklärt wurde. Braucht eine Aufgabe mehrere Schritte, bekommt sie die Regel des **spätesten** Schritts (z. B. ein Lückentext mit bigger und better → good/bad-Regel).
 
-Jede Regel braucht mindestens 4 Aufgaben vom Typ `gap`, `find`, `order` oder `sent` (in `extras` oder in den HÜs), damit das Nachüben abwechslungsreich ist. Freie Schreibaufgaben (`open`, `pic` mit `multi`) bekommen keine `rule`.
+Jede Regel braucht mindestens 4 Aufgaben vom Typ `gap`, `find`, `order` oder `sent` (in `extras` oder in den HÜs), damit das Fit-Training abwechslungsreich ist. Freie Schreibaufgaben (`open`, `pic` mit `multi`) bekommen keine `rule`.
 
 | Typ | Felder | Hinweis |
 |---|---|---|
@@ -325,7 +326,7 @@ vocab: { title: '…', spaced: [70, 85, 100], items: [...] } // strenger: drei T
 
 ### Fehler werden aufgearbeitet – verstehen, dann anwenden
 - Nach einem Fehler kommen **zwei** Wiederholungen: zuerst **verstehen** (das Wort/die Regel im Satz erkennen, Auswahl), später **anwenden** (selbst in einen Satz schreiben). Je Fehler höchstens 2, pro HÜ höchstens 10.
-- Wörter kommen dabei **in einem neuen Satz** wieder – aus den Zusatzaufgaben, aus früheren HÜs, aus den Beispielsätzen des Vokabeltrainings und aus dem Beispielsatz beim Wort selbst (siehe unten). Das gilt auch für die Lernkontrolle und das Nachüben.
+- Wörter kommen dabei **in einem neuen Satz** wieder – aus den Zusatzaufgaben, aus früheren HÜs, aus den Beispielsätzen des Vokabeltrainings und aus dem Beispielsatz beim Wort selbst (siehe unten). Das gilt auch für die Lernkontrolle und das Fit-Training.
 - **Darum bekommt jedes Wort in `words` einen eigenen Beispielsatz:** `ostrich: {en: 'ostrich', de: 'Strauß', ex: 'An ___ is a very big bird. It can’t fly, but it can run fast.', cat: 'animal'}`. Steht in der Lücke eine andere Form als `en`, dann `exAns: 'pigeons'`. `cat` ('animal', 'adj' …) sorgt dafür, dass die falschen Auswahlmöglichkeiten zur selben Wortart passen. Der Beispielsatz soll sich von den Sätzen in den HÜs und im Vokabeltraining unterscheiden.
 
 ### Schnellklick-Regel
@@ -420,7 +421,7 @@ Ein Lernweg aus kleinen Schritten, so wie ein Lehrer neben dem Kind sitzt. Jeder
 - `map`: Stadtplan aus `maps` (siehe unten). Die Karte erscheint bei der Erklärung und bei Fragen mit `mark` (Ort hervorgehoben) oder `map: true`. Bei anderen Fragen nicht – sie würde nur ablenken.
 - Zusammenfassung erst am Ende des letzten Schritts, mit allen Schritten und ✓ bzw. „üben wir noch“.
 - Merktricks prüfen: Sie müssen immer stimmen (z. B. „**l**inks = **l**eft, **r**echts = **r**ight“, nicht „die Hand, die ein L bildet“ – das hängt davon ab, wie man die Hand hält).
-- Zu jeder `rule` eines Schritts genug Aufgaben in `extras` (mind. 4), damit Zusatzrunde, Wiederholungen und Nachüben Material haben.
+- Zu jeder `rule` eines Schritts genug Aufgaben in `extras` (mind. 4), damit Zusatzrunde, Wiederholungen und Fit-Training Material haben.
 - Lehrerseite: rechnet ca. 80 Sekunden pro Schritt. Die Mindestzeit (15 Min.) und die Zusatzrunde gelten wie bei allen HÜs – in der **Vorschau** gibt es beides nicht.
 
 **maps – Stadtplan für Wegbeschreibungen:**

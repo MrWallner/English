@@ -225,6 +225,7 @@ ul{padding-left:22px}
 .ovst{color:var(--c4);letter-spacing:2px;font-size:1rem;margin-top:3px}
 .ovfb{display:block;width:100%;height:5px;border-radius:3px;background:#0000000f;overflow:hidden;margin-top:2px}.ovfb i{display:block;height:5px;background:var(--c3)}
 .ovfoot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ovtrain{background:#fff;border:1px solid #0000001a;border-radius:16px;padding:12px 14px}.ovtrh{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
 @media(max-width:560px){.timgs img{max-height:180px}.timgs.one img{max-height:220px}.timgs.three img{max-height:130px}}
 .vthumb{width:56px;height:56px;object-fit:cover;border-radius:8px}
 .vdist{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--muted);margin-bottom:4px}
@@ -275,7 +276,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.17'
+  version: '10.19'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -1847,18 +1848,26 @@ function renderMyOv(){
       <div class="ovrow${U.vocab?'':' novoc'}"><div class="ovhw">${hw}</div>${voc}</div></section>`}).join('');
   // Als Nächstes: offene Aufgabe mit der nächsten Frist; sonst etwas zum Nacharbeiten
   const now=Date.now(),open=all.filter(x=>x.it.open&&!x.it.done);
-  const next=open.filter(x=>x.it.deadline&&x.it.deadline>now).sort((a,b)=>a.it.deadline-b.it.deadline)[0]||open.find(x=>!x.it.deadline)||open.find(x=>x.it.warn);
+  const next=open.filter(x=>x.it.deadline&&x.it.deadline>now).sort((a,b)=>a.it.deadline-b.it.deadline)[0]||open.find(x=>!x.it.deadline&&x.it.started)||open.find(x=>!x.it.deadline)||open.find(x=>x.it.warn);
   const nextHTML=next?`<div class="ovnext"><span>▶ <b>Als Nächstes:</b> ${esc(next.label)} ${next.it.started?'weitermachen':'anfangen'}${next.it.deadline&&next.it.deadline>now?` – Frist ${esc(ovNoUhr(next.it.deadline))}`:next.it.warn?' – nacharbeiten (zählt halb)':''}</span><button class="small" data-act="ov-open" data-key="${esc(next.it.key)}">Los geht’s</button></div>`
-    :`<div class="ovnext done"><span>🎉 <b>Alles erledigt!</b> Zum Üben für die Schularbeit kannst du bei jeder Hausübung „Nachüben“ machen.</span></div>`;
+    :null;
   const sd=saDay(units[0],u),days=sd!=null?Math.round((sd-new Date().setHours(0,0,0,0))/864e5):null;
   const saLine=sd!=null&&days>=0?`📅 ${OV.n?esc(OV.n)+'. ':''}Schularbeit ${esc(fmtDay(sd))} · ${days===0?'heute':days===1?'morgen':'noch '+days+' Tage'}`:OV.n?`📅 ${esc(OV.n)}. Schularbeit`:'';
+  const TR=u.empty?{n:0,ok:0}:saTrainInfo(u),anyStarted=all.some(x=>x.it.started);
+  const gain=saGainList(u);
+  const trainHTML=!anyStarted?'':gain.length?`<section class="ovtrain"><div class="ovtrh"><b>🎯 Fit-Training für die Schularbeit</b></div>
+   <p>🔒 <b>Zuerst Prozente holen</b> – bei ${esc(gain.join(', '))} geht noch etwas. Nur das bringt Prozent. Danach kannst du hier Sterne sammeln.</p></section>`
+   :`<section class="ovtrain"><div class="ovtrh"><b>🎯 Fit-Training für die Schularbeit</b>${TR.n?`<span><b>${TR.ok} von ${TR.n}</b> beherrscht</span>`:''}</div>
+   ${TR.n?`<p class="note"><b>${FIT_LINE}</b> ${TR.n-TR.ok?`<b>${TR.n-TR.ok}</b> ${TR.n-TR.ok===1?'Wort oder Regel aus deinen Hausübungen ist':'Wörter und Regeln aus deinen Hausübungen sind'} noch unsicher – übe sie gemischt, bis du jedes zweimal ohne Hilfe richtig hast.`:'Alles beherrscht – super vorbereitet!'}</p>
+   <div class="progress"><div style="width:${Math.round(100*TR.ok/TR.n)}%"></div></div><p style="margin:8px 0 0"><button data-act="ov-train">${TR.ok===TR.n?'Ansehen':TR.ok?'▶ Weitertrainieren':'▶ Fit-Training starten'}</button></p>`
+   :`<p class="note">Gerade ist nichts unsicher – super! Hier erscheinen Wörter und Regeln, die in deinen Hausübungen noch nicht geklappt haben.</p>`}</section>`;
   const canBk=all.some(x=>x.it.started&&(x.h==='V'||!u.units?.[x.U.id]?.[x.h]?.finished));
   app.innerHTML=`<div class="ovwrap">
   <div class="ovtop"><div><div class="ovname">${esc(u.name)} · ${esc(u.klasse)} <button class="linkbtn" data-act="ov-edit">nicht du?</button></div><div class="note">${saLine}</div></div>
    <div class="ovsum"><span class="note">Meine Übersicht · keine Abgabe</span><b>★ ${starsHave} von ${starsAll} Sternen</b></div></div>
   ${u.empty?`<div class="fb">Auf diesem Gerät ist für <b>${esc(u.name)}</b> noch nichts gespeichert.</div>`:''}
-  ${nextHTML}${ovMsg?`<div class="fb">${ovMsg}</div>`:''}
-  ${blocks}
+  ${nextHTML||(()=>{const T2=u.empty?{n:0,ok:0}:saTrainInfo(u);return T2.n>T2.ok&&!saGainList(u).length?`<div class="ovnext"><span>▶ <b>Als Nächstes:</b> 🎯 Fit-Training – ${T2.n-T2.ok} ${T2.n-T2.ok===1?'Sache ist':'Sachen sind'} noch unsicher (bringt Sterne)</span><button class="small" data-act="ov-train">Los geht’s</button></div>`:`<div class="ovnext done"><span>🎉 <b>Alles erledigt!</b> Du bist gut vorbereitet.</span></div>`})()}${ovMsg?`<div class="fb">${ovMsg}</div>`:''}
+  ${blocks}${trainHTML}
   <div class="ovfoot"><span class="note">★ = Fit für die Schularbeit (1 Stern ab 81, 2 ab 91, 3 bei 100). Die Prozent sind deine Wertung, wie auf der Ergebniskarte.</span>
    <span>${canBk?`<button class="secondary small" data-act="ov-bk">💾 Alles sichern</button> `:''}<input type="file" id="ovfile" accept="image/png,image/*" hidden><button class="secondary small" data-act="ov-load">🔄 Sicherung laden</button></span></div></div>`;
   ovMsg='';
@@ -1982,6 +1991,43 @@ function renderEndAsk(){
   <p><button class="secondary small" data-act="pause">⏸ Pause &amp; sichern</button></p></section>`;
 }
 
+/* ---------- Für die Schularbeit üben (aus „Meine Übersicht“) ----------
+   Sammelt aus allen Hausübungen der Schularbeit die Wörter und Regeln, die noch unsicher sind (bei abgegebenen HÜs: „Noch üben“/
+   „Regel üben“ der Karte, ohne schon Nachgeübtes; bei begonnenen: was beim letzten Versuch falsch war), und übt sie gemischt –
+   mit demselben Ablauf wie „Nachüben“ (beherrscht = zweimal ohne Hilfe richtig). Ändert keine Wertung. Was hier beherrscht wird,
+   zählt bei abgegebenen HÜs auch als nachgeübt (→ Sterne „Fit für die Schularbeit“). Stand je Kind und Schularbeit in u.satrain. */
+const saTrainKey=()=>'sa'+(OV?.n||'')+':'+(OV?.units||[]).map(U=>U.id).sort().join(',');
+function saItems(u,P){
+  const M=new Map(),keep=cur,known=k=>!!P?.items?.[k];
+  const add=(k,o,h)=>{const x=M.get(k)||{...o,src:[]};x.h=Math.max(x.h||0,h);if(!x.src.includes(h))x.src.push(h);M.set(k,x)};
+  try{for(const U of OV.units)U.homeworks.forEach((H,i)=>{const h=i+1,d=u?.units?.[U.id]?.[h];if(!d)return;
+    cur={u,unit:U,h,d,preview:false};let words=[],rules=[];
+    if(d.finished&&d.result){const p=d.result,DP=d.practice?.items||{};
+      words=(p.weakIds||(p.weak||[]).map(en=>Object.keys(U.words).find(k=>U.words[k].en===en)).filter(Boolean)).filter(w=>!DP['w:'+w]?.done||known(`w:${U.id}:${w}`));
+      rules=(p.rules||[]).filter(r=>!DP['r:'+r]?.done||known(`r:${U.id}:${r}`))}
+    else{const W=weakOf(d);words=W.words;rules=W.rules}
+    words.filter(w=>U.words[w]&&!U.words[w].skipGen).forEach(w=>add(`w:${U.id}:${w}`,{key:`w:${U.id}:${w}`,id:w,U,label:U.words[w].en,sub:U.words[w].de},h));
+    rules.filter(r=>rulePool(r).length).forEach(r=>add(`r:${U.id}:${r}`,{key:`r:${U.id}:${r}`,id:r,U,label:r,sub:'Regel'},h))})}
+  finally{cur=keep}
+  // Wörter zuerst, dann Regeln; innerhalb nach Unit
+  return[...M.values()].sort((a,b)=>(a.key[0]===b.key[0]?0:a.key[0]==='w'?-1:1)||UNITS.indexOf(b.U)-UNITS.indexOf(a.U));
+}
+function saTrainInfo(u){const T=u?.satrain?.[saTrainKey()],L=saItems(u,T?.practice);return{L,n:L.length,ok:L.filter(it=>T?.practice?.items?.[it.key]?.done).length}}
+function saGainList(u){const L=[];for(const U of OV.units)U.homeworks.forEach((H,i)=>{const h=i+1;if(hwCanGain(U,u,u?.units?.[U.id]?.[h],OV.dl[U.id+'|'+h]??null))L.push('HÜ '+hwNo(U,h))});return L}
+function saTrainStart(){
+  const u=ovUser();if(!u||u.empty||saGainList(u).length)return;const key=saTrainKey();
+  const real=store.users[userKey(u.name,u.klasse)];real.satrain??={};const T=real.satrain[key]??={queue:[],index:0,seconds:0,practice:null};
+  const items=saItems(real,T.practice);if(!items.length)return;
+  cur={u:real,unit:items[0].U,h:items[0].h,d:T,preview:false,sa:{items,key}};pState();
+  const pc=T.practice.cur;if(pc?.punit){cur.unit=UNITS.find(x=>x.id===pc.punit)||cur.unit;cur.h=pc.ph||cur.h}
+  cur.pList=true;view='practice';render();window.scrollTo(0,0);
+}
+// Beherrscht im Schularbeits-Üben → bei abgegebenen HÜs auch als nachgeübt zählen
+function saSync(it){
+  const u=cur.u,k0=(it.key[0]==='w'?'w:':'r:')+it.id;
+  (it.src||[]).forEach(h=>{const d=u.units?.[it.U.id]?.[h];if(!d?.finished||!d.result)return;
+    d.practice??={items:{},n:0,cur:null,used:{},last:null};d.practice.items[k0]={...(d.practice.items[k0]||{lvl:1,wins:2,lastWin:null,due:0}),done:true}});
+}
 /* ---------- Nachüben (nach der Abgabe – nur für das Kind, die Karte ändert sich nicht) ----------
    Geübt wird, was am Ende noch unsicher war: Wörter („Noch üben“) und Regeln („Regel üben“).
    Ein Punkt ist beherrscht, wenn er zweimal ohne Hilfe richtig war (mit anderen Aufgaben dazwischen). */
@@ -1993,6 +2039,7 @@ function rulePool(r){
   return out;
 }
 function pItems(){
+  if(cur.sa)return cur.sa.items;
   const p=cur.d.result,U=cur.unit;
   const ids=p.weakIds||(p.weak||[]).map(en=>Object.keys(U.words).find(k=>U.words[k].en===en)).filter(Boolean);
   const words=ids.filter(w=>U.words[w]&&!U.words[w].skipGen).map(w=>({key:'w:'+w,id:w,label:U.words[w].en,sub:U.words[w].de}));
@@ -2012,6 +2059,7 @@ function pPick(){
 }
 function pMake(it){
   const P=pState(),S=P.items[it.key];let a;
+  if(cur.sa){cur.unit=it.U;cur.h=it.h}   // Schularbeit: jede Aufgabe aus ihrer eigenen Unit
   if(it.key.startsWith('w:')){const used=new Set(Object.keys(P.used));const kind=S.lvl===0?'choice':'write';
     a=genCtx(it.id,kind,used)||genCtx(it.id,kind,new Set())||(S.lvl===0?genMC(it.id):genGap(it.id));P.used[a.key]=(P.used[a.key]||0)+1;}
   else{
@@ -2021,7 +2069,7 @@ function pMake(it){
     const least=pool.filter(o=>(P.used[o.k]||0)===min),o=least[Math.floor(Math.random()*least.length)];
     P.used[o.k]=(P.used[o.k]||0)+1;a=clone(o.x);
   }
-  delete a.st;delete a.stair;delete a.head;prep(a,cur.unit);a.pkey=it.key;a.key='p'+P.n+'-'+it.key;
+  delete a.st;delete a.stair;delete a.head;prep(a,cur.unit);a.pkey=it.key;a.key='p'+P.n+'-'+it.key;if(cur.sa){a.punit=it.U.id;a.ph=it.h}
   return a;
 }
 function pNext(){
@@ -2036,29 +2084,48 @@ function pAfter(a,first){
   else if(first){if(S.lastWin==null||P.n-S.lastWin>=2||!othersOpen)S.wins++;S.lastWin=P.n;S.lvl=1;S.due=P.n+2}
   else{S.wins=0;S.lvl=1;S.due=P.n+1}
   const it=pItems().find(x=>x.key===a.pkey);
-  if(S.wins>=2&&!S.done){S.done=true;st.pmsg=`⭐ „${it.label}“ ist jetzt beherrscht!`}
+  if(S.wins>=2&&!S.done){S.done=true;st.pmsg=`⭐ „${it.label}“ ist jetzt beherrscht!`;if(cur.sa)saSync(it)}
   else st.pmsg=S.done?'':first&&!isChoiceTask(a)?`„${it.label}“: noch einmal ohne Hilfe richtig, dann ist es beherrscht.`:'';
   save();
 }
+/* „Erst Prozente holen, dann trainieren“: Solange eine HÜ noch Prozente bringen kann (weitermachen vor der Frist,
+   nacharbeiten danach), ist das Fit-Training gesperrt – sonst stecken Kinder Zeit ins Training statt ins Nacharbeiten.
+   Nicht begonnene HÜs zählen nur mit bekannter Frist (dl), sonst sind sie vielleicht noch gar nicht ausgegeben. */
+function hwCanGain(U,u,d,dl){
+  const now=Date.now();
+  if(!d)return!!dl&&(now<dl||lateOpen(U,u));
+  const D=d.deadline||dl||null;
+  if(d.finished){const st=statusOf(d.result);if(st==='done'||st==='late')return false;
+    if(st==='early'&&!d.late&&(!D||now<D))return true;return lateOpen(U,u)}
+  if(d.late||(D&&now>D))return lateOpen(U,u);
+  return true;
+}
+const FIT_LINE='Bringt Sterne, keine Prozente. Nichts abgeben.';
 function practiceTeaser(){
   const L=pItems();if(!L.length)return'';
   const c=pCount(),all=c.ok===c.n;
-  return`<section class="card"><h3 style="margin-top:0">🎯 Fehler nachüben</h3>
-  <p>${all?'Du hast alles nachgeübt – super!':`Übe jetzt ${c.n===1?'die <b>eine Sache</b>, die':`die <b>${c.n} Sachen</b>, die`} noch nicht ganz sicher ${c.n===1?'war':'waren'}.`} <span class="note">Das ist nur für dich – deine Ergebniskarte bleibt gleich.</span></p>
+  if(!cur.preview&&hwCanGain(cur.unit,cur.u,cur.d))return`<section class="card"><h3 style="margin-top:0">🎯 Fit-Training für diese HÜ</h3>
+  <p>🔒 <b>Zuerst ${canResumeEarly(cur.d.result)?'weitermachen':'nacharbeiten'} – nur das bringt Prozent.</b> Danach kannst du hier Sterne sammeln.</p>
+  <p><button data-act="${canResumeEarly(cur.d.result)?'resume-early':'late-start'}">▶ ${canResumeEarly(cur.d.result)?'Weitermachen':'Jetzt nacharbeiten'}</button></p></section>`;
+  return`<section class="card"><h3 style="margin-top:0">🎯 Fit-Training für diese HÜ</h3>
+  <p class="note"><b>${FIT_LINE}</b></p>
+  <p>${all?'Alles beherrscht – super!':`Übe ${c.n===1?'die <b>eine Sache</b>, die':`die <b>${c.n} Sachen</b>, die`} noch nicht ganz sicher ${c.n===1?'war':'waren'}.`}</p>
   <p><b>${c.ok} von ${c.n}</b> beherrscht</p><div class="progress"><div style="width:${Math.round(100*c.ok/c.n)}%"></div></div>
-  <p><button data-act="p-open">${all?'Ansehen':c.ok?'▶ Weiter nachüben':'▶ Jetzt nachüben'}</button></p></section>`;
+  <p><button data-act="p-open">${all?'Ansehen':c.ok?'▶ Weitertrainieren':'▶ Fit-Training starten'}</button></p></section>`;
 }
 function renderPractice(){
-  setHeader(unitLabel(cur.unit),'Nachüben');
+  const SA=!!cur.sa;
   const P=pState(),L=pItems(),c=pCount(),a=P.cur;
-  const head=`<section class="card compact"><div class="row"><strong>🎯 Nachüben – HÜ ${hwNo(cur.unit,cur.h)}</strong><span class="note"><b>${c.ok} von ${c.n}</b> beherrscht</span></div><div class="progress"><div style="width:${Math.round(100*c.ok/Math.max(1,c.n))}%"></div></div></section>`;
+  if(SA&&a?.punit){cur.unit=UNITS.find(x=>x.id===a.punit)||cur.unit;cur.h=a.ph||cur.h}
+  setHeader(SA?'Meine Übersicht':unitLabel(cur.unit),'Fit-Training');
+  const head=`<section class="card compact"><div class="row"><strong>${SA?`🎯 Fit-Training für die ${OV?.n?esc(OV.n)+'. ':''}Schularbeit`:`🎯 Fit-Training – HÜ ${hwNo(cur.unit,cur.h)}`}</strong><span class="note"><b>${c.ok} von ${c.n}</b> beherrscht</span></div><div class="progress"><div style="width:${Math.round(100*c.ok/Math.max(1,c.n))}%"></div></div></section>`;
   if(cur.pList||!a){
     const all=c.ok===c.n;
-    app.innerHTML=head+`<section class="card"><h2>${all?'🎉 Alles beherrscht!':'Was du nachübst'}</h2>
-    <p class="note">${all?'Du hast alle Wörter und Regeln zweimal ohne Hilfe richtig geschafft. Stark!':'Hier übst du nur, was in der Hausübung noch nicht geklappt hat. Ein Punkt ist <b>beherrscht</b>, wenn du ihn <b>zweimal ohne Hilfe</b> richtig hast. Das ist nur für dich – deine abgegebene Karte ändert sich nicht. Du kannst jederzeit aufhören und später weitermachen.'}</p>
-    <ul class="plist">${L.map(it=>`<li><span><b>${esc(it.label)}</b> <span class="note">${esc(it.sub)}</span></span><span class="pstat">${P_ICON[pLevel(P.items[it.key])]}</span></li>`).join('')}</ul>
+    app.innerHTML=head+`<section class="card"><h2>${all?'🎉 Alles beherrscht!':'Was du trainierst'}</h2><p><b>${FIT_LINE}</b></p>
+    <p class="note">${all?'Du hast alle Wörter und Regeln zweimal ohne Hilfe richtig geschafft. Stark!':SA?'Hier übst du gemischt alles, was in deinen Hausübungen zu dieser Schularbeit noch nicht geklappt hat. Ein Punkt ist <b>beherrscht</b>, wenn du ihn <b>zweimal ohne Hilfe</b> richtig hast. Deine Prozente bleiben gleich – aber du bekommst Sterne, weil du den Stoff dann besser kannst. Du kannst jederzeit aufhören und später weitermachen.':'Hier übst du nur, was in der Hausübung noch nicht geklappt hat. Ein Punkt ist <b>beherrscht</b>, wenn du ihn <b>zweimal ohne Hilfe</b> richtig hast. Das ist nur für dich – deine abgegebene Karte ändert sich nicht. Du kannst jederzeit aufhören und später weitermachen.'}</p>
+    <ul class="plist">${L.map(it=>`<li><span><b>${esc(it.label)}</b> <span class="note">${esc(it.sub)}${SA?' · '+esc((it.U.title||'').split(/\s[–-]\s/)[0])+', HÜ '+it.src.map(h=>hwNo(it.U,h)).join('/'):''}</span></span><span class="pstat">${P_ICON[pLevel(P.items[it.key])]}</span></li>`).join('')}</ul>
     ${all?'':`<p><button data-act="p-go">${P.n?'▶ Weiterüben':'▶ Los geht’s'}</button></p>`}
-    <p><button class="secondary" data-act="p-card">← Zurück zur Ergebniskarte</button></p></section>`;
+    <p><button class="secondary" data-act="p-card">${SA?'← Zurück zur Übersicht':'← Zurück zur Ergebniskarte'}</button></p></section>`;
     return;
   }
   const S=P.items[a.pkey],it=L.find(x=>x.key===a.pkey);
@@ -2182,8 +2249,9 @@ function prepSection(p){
   const P=prepHW();if(!P)return'';
   const dl=cur.d?.deadline,after=dl&&Date.now()>dl,canLate=!cur.preview&&after&&lateOpen(cur.unit,cur.u),canResume=canResumeEarly(p);
   const it=[{ok:P.done>=100&&P.ctl,text:'Hausübung ganz fertig machen',sub:P.done>=100&&P.ctl?'mit Lernkontrolle':canResume?'bis zur Frist zählt alles voll – mit Lernkontrolle am Ende':canLate?'über „Nacharbeiten“ – mit Lernkontrolle am Ende':cur.preview?'':after?'Nacharbeiten ist nicht mehr möglich':'',btn:canResume?['resume-early','▶ Weitermachen']:canLate?['late-start','▶ Nacharbeiten']:null}];
-  if(P.c)it.push({ok:P.c.ok>=P.c.n,text:'Fehler nachüben',sub:`${P.c.ok} von ${P.c.n} beherrscht`,btn:['p-open','▶ Nachüben']});
-  else if(!P.ctl)it.push({ok:false,text:'Danach: Fehler nachüben',sub:'kommt nach der Lernkontrolle'});
+  const lock=!cur.preview&&hwCanGain(cur.unit,cur.u,cur.d);
+  if(P.c)it.push({ok:P.c.ok>=P.c.n,text:'🎯 Fit-Training',sub:lock?'🔒 zuerst nacharbeiten – nur das bringt Prozent':`${P.c.ok} von ${P.c.n} beherrscht · bringt Sterne, keine Prozente`,btn:lock?null:['p-open','▶ Trainieren']});
+  else if(!P.ctl)it.push({ok:false,text:'Danach: 🎯 Fit-Training',sub:'kommt nach der Lernkontrolle'});
   return prepBar(P.pct,it,`für den Stoff von HÜ ${hwNo(cur.unit,cur.h)}`);
 }
 /* Vorzeitig abgegeben, aber die Frist läuft noch: Weitermachen ist erlaubt (zählt voll). Die alte Karte gilt dann nicht mehr,
@@ -3082,10 +3150,12 @@ document.addEventListener('click',e=>{
     case'pause':if(cur&&(view==='task'||view==='endask')){cur.d.stepSec=0;clockState='';save();bkSave();view='paused';render();window.scrollTo(0,0)}return;
     case'resume':if(cur){if(hwClosed(cur.d)){endHW(closeStatus(cur.d));return}lastActivity=Date.now();view='task';render();window.scrollTo(0,0)}return;
     case'teacher':cur=null;view='teacher';render();window.scrollTo(0,0);return;
-    case'p-open':if(cur?.d?.result){pState();cur.pList=true;view='practice';render();window.scrollTo(0,0)}return;
-    case'p-go':if(cur?.d?.result){const P=pState();cur.pList=false;if(!P.cur||P.cur.st.done)pNext();else{render();window.scrollTo(0,0)}}return;
-    case'p-list':if(cur?.d?.result){cur.pList=true;render();window.scrollTo(0,0)}return;
-    case'p-card':if(cur?.d?.result){cardData=cur.d.result;view='card';render();window.scrollTo(0,0)}return;
+    case'p-open':if(cur?.d?.result&&!cur.preview&&hwCanGain(cur.unit,cur.u,cur.d))return;if(cur?.d?.result){pState();cur.pList=true;view='practice';render();window.scrollTo(0,0)}return;
+    case'ov-train':return saTrainStart();
+    case'p-go':if(cur?.d?.result||cur?.sa){const P=pState();cur.pList=false;if(!P.cur||P.cur.st.done)pNext();else{render();window.scrollTo(0,0)}}return;
+    case'p-list':if(cur?.d?.result||cur?.sa){cur.pList=true;render();window.scrollTo(0,0)}return;
+    case'p-card':if(cur?.sa){cur=null;view='ov';render();window.scrollTo(0,0);return}
+      if(cur?.d?.result){cardData=cur.d.result;view='card';render();window.scrollTo(0,0)}return;
     case'preview':startPreview(+b.dataset.u,+b.dataset.h);return;
     case'verify':verify();return;
     case'late-start':lateStart();return;
