@@ -276,7 +276,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.21'
+  version: '10.22'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -962,10 +962,14 @@ const lateOpen=(U,u)=>{const fe=finalEnd(U,u);return!fe||Date.now()<=fe};
 const lateWert=(f,n)=>Math.round(f+Math.max(0,n-f)/2);
 // Nacharbeiten-Balken: zeigt die WERTUNG (nicht den Arbeitsstand) – voll bis Fristende, gestreift = zählt halb, grau = nicht mehr erreichbar
 function lateNums(f0,n){const f=Math.min(f0,n);return{f,now:lateWert(f,n),max:lateWert(f,100)}}
-function lateBar(f0,n,legend=true){
+// „Gelernt“ in Worten statt in Prozent (ab 10.22, Romans Wunsch): Prozent = Wertung, Worte = wie weit ich bin
+function gelWord(n,isV){n=Math.round(n||0);
+  if(n<=0)return'noch nichts';if(n<30)return isV?'ein paar Wörter':'ein paar Aufgaben';if(n<70)return'ein guter Teil';
+  if(n<90)return'ein Großteil';if(n<100)return isV?'fast alle Wörter':'fast alles';return isV?'alle Wörter – stark! 🎉':'alles – stark! 🎉'}
+function lateBar(f0,n,legend=true,isV=cur?.h==='V'){
   const{f,now,max}=lateNums(f0,n),lock=100-max;
   // „Gelernt“ = wie weit das Kind wirklich ist (sonst glaubt es bei „Wertung 58 %“, es fehlen noch 42 %)
-  return`<div class="lgel">Gelernt: <b>${n} %</b>${n>=100?' – mehr geht nicht, du bist fertig!':''}</div><div class="lbar" role="img" aria-label="Wertung jetzt ${now} Prozent, höchstens ${max} Prozent"><i class="l1" style="width:${f}%"></i><i class="l2" style="width:${now-f}%"></i><i style="width:${max-now}%"></i><i class="l4" style="width:${lock}%">${lock>=22?'🔒 geht nicht mehr':lock>=6?'🔒':''}</i></div>
+  return`<div class="lgel">${isV?'Gelernt':'Geschafft'}: <b>${gelWord(n,isV)}</b>${n>=100?' Mehr geht nicht, du bist fertig.':''}</div><div class="lbar" role="img" aria-label="Wertung jetzt ${now} Prozent, höchstens ${max} Prozent"><i class="l1" style="width:${f}%"></i><i class="l2" style="width:${now-f}%"></i><i style="width:${max-now}%"></i><i class="l4" style="width:${lock}%">${lock>=22?'🔒 geht nicht mehr':lock>=6?'🔒':''}</i></div>
   <div class="lnums"><span>Wertung jetzt <b class="lnow">${now} %</b></span><span class="lmax">höchstens <b>${max} %</b>${max>now?` (noch +${max-now} %)`:' – erreicht'}</span></div>
   ${legend?`<div class="llg"><span><i class="l1" style="background:#a31d69"></i>bis Fristende (${f} %)</span><span><i style="background:repeating-linear-gradient(45deg,#ef9f27 0 3px,#fac775 3px 6px)"></i>nachgearbeitet – zählt halb</span><span><i style="background:repeating-linear-gradient(45deg,#d3d1c7 0 3px,#eceae3 3px 6px)"></i>nicht mehr erreichbar</span></div>`:''}`;
 }
@@ -2206,7 +2210,7 @@ function renderHWList(){
     let status=over?'Frist abgelaufen – du kannst trotzdem üben':'Noch nicht begonnen – starten',cls='hwbtn';
     if(v?.submitted){status=`✓ Abgegeben · ${v.submitted.wert} % – Karte ansehen oder weiterüben`;cls+=' done'}
     else if(v&&Object.keys(v.items).length&&!vSpaced(U)){const s=vStats(v,U);status=`Stand ${s.pct} % · ${s.c[4]} von ${s.N} Wörtern sicher – weiterüben`}
-    if(v?.late&&!v.submitted&&lateOpen(U,u)){const L=lateNums(v.late.f,vStats(v,U).pct);status=`⏰ Nacharbeiten (zählt halb) · Gelernt ${vStats(v,U).pct} % · Wertung ${L.now} % · höchstens ${L.max} % – weiterüben`}
+    if(v?.late&&!v.submitted&&lateOpen(U,u)){const L=lateNums(v.late.f,vStats(v,U).pct);status=`⏰ Nacharbeiten (zählt halb) · ${(w=>w.startsWith('alle')?w.replace(' – stark! 🎉',''):w)(gelWord(vStats(v,U).pct,true))} gelernt · Wertung ${L.now} % · höchstens ${L.max} % – weiterüben`}
     if(vSpaced(U)&&v&&Object.keys(v.items).length&&!over){const s=vStats(v,U),neu=s.N-s.c[4];
       status=`Stand ${s.pct} %${v.submitted?' (abgegeben: '+v.submitted.wert+' %)':''} · Heute: ${s.due?s.due+(s.due===1?' Wort':' Wörter')+' bestätigen':''}${s.due&&neu?' und ':''}${neu?neu+' weiterlernen':''}${!s.due&&!neu?'alles erledigt – an einem anderen Tag wiederkommen':''}`;cls='hwbtn'}
     el.innerHTML=`<div class="unit"><h3>${esc(unitLabel(U))}</h3><div class="hwrow"><button class="${cls}" data-act="start" data-u="${FOCUS.ui}" data-h="V"><b>${esc(vTitle(U))}</b><span class="note">${status}</span></button></div></div>`;return;
@@ -2215,7 +2219,7 @@ function renderHWList(){
     if(FOCUS&&FOCUS.h!==i+1)return'';
     const d=u?.units?.[U.id]?.[i+1],over=FOCUS?.deadline&&Date.now()>FOCUS.deadline,lo=lateOpen(U,u);let status=over?(lo?'Frist abgelaufen – jetzt nacharbeiten (zählt zur Hälfte)':'Nicht begonnen'):'Noch nicht begonnen – starten',cls='hwbtn';
     if(d?.finished){const st=statusOf(d.result);status=(st==='done'?`✓ Erledigt · 100 % · Lernstand ${LS_LABEL[d.result.lvl]}`:`${STATUS_HEAD[st].split(' – ')[0]} · ${d.result.wert} %`)+(st==='early'&&!over?' – du kannst bis zur Frist noch weitermachen':' – Ergebniskarte anzeigen');cls+=' done'}
-    else if(d)status=over&&!d.late?'Frist abgelaufen – Ergebniskarte anzeigen':d.late?(lo?((L,n)=>`⏰ Nacharbeiten (zählt halb) · Gelernt ${n} % · Wertung ${L.now} % · höchstens ${L.max} % – weitermachen`)(lateNums(d.late.f,progress(d,U,i+1).pct),progress(d,U,i+1).pct):'Nacharbeiten ist vorbei – Ergebniskarte anzeigen'):`Begonnen · Stand ${progress(d,U,i+1).pct} % · ${fmt(d.seconds)} Lernzeit – weitermachen (noch nicht abgegeben)`;
+    else if(d)status=over&&!d.late?'Frist abgelaufen – Ergebniskarte anzeigen':d.late?(lo?((L,n)=>`⏰ Nacharbeiten (zählt halb) · ${n>=100?'alles':gelWord(n,false)} geschafft · Wertung ${L.now} % · höchstens ${L.max} % – weitermachen`)(lateNums(d.late.f,progress(d,U,i+1).pct),progress(d,U,i+1).pct):'Nacharbeiten ist vorbei – Ergebniskarte anzeigen'):`Begonnen · Stand ${progress(d,U,i+1).pct} % · ${fmt(d.seconds)} Lernzeit – weitermachen (noch nicht abgegeben)`;
     return`<div class="hwrow"><button class="${cls}" data-act="start" data-u="${ui}" data-h="${i+1}" ${over&&!d&&!lo?'disabled':''}><b>HÜ ${hwNo(U,i+1)} – ${esc(hw.title)}</b><span class="note">${status}</span></button></div>`;
   }).join('')}</div>`).join('');
 }
