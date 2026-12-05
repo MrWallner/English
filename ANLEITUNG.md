@@ -103,6 +103,8 @@ Der Link enthält die Fristen der Klasse, die du unten eingetragen hast – nach
 - **Texte kurz:** Kinder lesen ungern lange Hinweise. Die neuen Bildschirme haben nur kurze Sätze („Merk dir das Wort.“, „🙈 Gemerkt – zudecken“, „Schau, was anders ist:“, „✓ Super – aus dem Gedächtnis!“).
 - Modellrechnung mit dem echten Programm (Unit 5, 56 Wörter, bis „für heute alles sicher“): sehr sicheres Kind ca. 57 → 54 Min., mittleres ca. 78 → 65 Min., schwaches ca. 2 ¼ Std. → 1 ¾ Std., sehr schwaches ca. 4 → 2 ½ Std. (Annahmen über die Dauer einer Aufgabe; echte Werte zeigt die „Übungszeit“ auf den Karten). Größte Stellschrauben bleiben Übungszeit im Unterricht, die Länge der Frist und die Zahl der Wörter.
 
+**Anzeige (ab 10.23):** Die Kinder sehen im Vokabeltraining und auf der Karte nur „38 von 40 Wörtern sicher“, nicht mehr die einzelnen Stufen (erkannt, im Satz, mit Hilfe, 1× ohne Hilfe). Die Stufen und ihre Wertung unten gelten unverändert.
+
 **Vokabeltraining allgemein:** Wer die angezeigte Lösung nur abschreibt, steigt keine Stufe auf (das Wort kommt bald wieder). Unsinn zählt nicht als Versuch. Mit verteiltem Lernen (Unit 4) zählt ein Wort 80 %, wenn es an einem Tag sicher ist, und 100 %, wenn es an einem anderen Tag noch gewusst wird; die Karte zeigt, an wie vielen Tagen geübt wurde, und die Kinder dürfen mehrmals abgeben (es zählt die neueste Karte). Details siehe Teil 3, „verteiltes Lernen“. Der Hinweis zu schnellen Antworten/Unsinn erscheint erst, wenn es im Verhältnis zur Zahl der Aufgaben viele sind (ab 10 %, mindestens 6).
 
 **Beispiel-Unit:** Auf der Lehrerseite gibt es „Beispiel · Neue Aufgabentypen“ mit allen Aufgabentypen zum Ausprobieren (nur Vorschau, keine Schüler-Links).

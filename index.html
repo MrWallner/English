@@ -276,7 +276,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.22'
+  version: '10.23'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -2233,10 +2233,8 @@ function cardInfo(p){const I=cardInfo0(p);if(p.lf!=null){I.bigLabel='Wertung (Na
 function cardInfo0(p){
   const min=`${Math.round(p.sec/60)} Min.`;
   if(p.kind==='voc'&&p.sp){const D=p.dv||[70,85,100],top=D.length-1,work=p.N-p.dd.reduce((a,x)=>a+x,0),lab=k=>k?`an ${k+1} Tagen gewusst`:'an 1 Tag sicher';
-    return{bigLabel:'Vokabel-Stand',sub:`geübt an ${p.days} ${p.days===1?'Tag':'Tagen'}`,tiles:[[min,'Übungszeit'],[`${p.dd[top]}/${p.N}`,lab(top)],[`${p.dd[top-1]}/${p.N}`,lab(top-1)]],
-      line:(top>1?`an 1 Tag sicher ${p.dd[0]} · `:'')+`noch in Arbeit ${work}`,none:`Alle Wörter an ${top+1} Tagen gewusst – super!`}}
-  if(p.kind==='voc'){const one=p.one??null;return{bigLabel:'Vokabel-Stand',tiles:[[min,'Übungszeit'],[`${p.counts[4]}/${p.N}`,'sicher (2× ohne Hilfe)'],one!=null?[`${one}/${p.N}`,'1× ohne Hilfe']:[`${p.counts[3]}/${p.N}`,'mit Hilfe schreiben']],
-    line:`${one!=null?`mit Hilfe ${p.counts[3]-one} · `:''}im Satz ${p.counts[2]} · erkannt ${p.counts[1]} · noch neu ${p.counts[0]}`,none:'Alle Wörter sitzen sicher – super!'}}
+    return{bigLabel:'Vokabel-Stand',sub:`geübt an ${p.days} ${p.days===1?'Tag':'Tagen'}`,tiles:[[min,'Übungszeit'],[`${p.dd.reduce((a,b)=>a+b,0)}/${p.N}`,'Wörter sicher']],line:'',none:''}}
+  if(p.kind==='voc'){const one=p.one??null;return{bigLabel:'Vokabel-Stand',tiles:[[min,'Übungszeit'],[`${p.counts[4]}/${p.N}`,'Wörter sicher']],line:'',none:''}}
   const sub=p.total?`${p.done} von ${p.total} Aufgaben ${p.lost?'gezählt':'erledigt'}${p.lost?` · ${p.lost} zu schnell geklickt`:''}${p.capped?` · nach ${Math.round(CONFIG.capSeconds/60)} Min. verkürzt`:''}`:'';
   return{bigLabel:'HÜ-Wert (erledigte Aufgaben)',sub,tiles:[[min,'Lernzeit'],[p.finished?`${LS_LABEL[p.lvl].split(' ')[0]} ${p.ctl}`:'–',p.finished?LS_LABEL[p.lvl].split(' ').slice(1).join(' '):'keine Lernkontrolle'],[`${p.first} %`,'auf Anhieb richtig']],line:'',none:p.finished?'Nichts mehr offen – super!':''};
 }
@@ -2249,7 +2247,7 @@ function renderCard(p){
       <div class="rname">${esc(p.n)} · ${esc(p.k)}</div>
       <div class="rhw">${esc(p.hwTitle)}</div>${p.lrs?'<div class="rlrs">LRS-Modus · Rechtschreibung nicht gewertet</div>':''}
       <div class="rbig ${o?'partial':''}">${p.wert} %</div><div class="rbiglabel">${I.bigLabel}</div>${I.sub?`<div class="rsub">${esc(I.sub)}</div>`:''}
-      <div class="rgrid">${I.tiles.map(t=>`<div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div>`).join('')}</div>
+      <div class="rgrid" style="grid-template-columns:repeat(${I.tiles.length},1fr)">${I.tiles.map(t=>`<div><b>${esc(t[0])}</b><span>${esc(t[1])}</span></div>`).join('')}</div>
       ${I.line?`<div class="note" style="margin-top:8px">${esc(I.line)}</div>`:''}
       ${p.weak.length?`<div class="rwords">Noch üben: <b>${esc(p.weak.slice(0,5).join(', '))}</b>${p.weak.length>5?` <span class="note">… und ${p.weak.length-5} weitere</span>`:''}</div>`:''}${p.rules?.length?`<div class="rwords">Regel üben: <b>${esc(p.rules.join(' · '))}</b></div>`:''}${!p.weak.length&&!p.rules?.length&&I.none?`<div class="rwords">${I.none}</div>`:''}
       ${flag?`<div class="rflag">${flagText(p)}</div>`:''}
@@ -2334,7 +2332,7 @@ function drawCard(p){
   if(p.lrs){g.font='bold 24px '+F;const tw=g.measureText('LRS-Modus · Rechtschreibung nicht gewertet').width+36;rr(W/2-tw/2,338,tw,36,18);g.fillStyle='#fff3e9';g.fill();text('LRS-Modus · Rechtschreibung nicht gewertet',W/2,364,24,'#8a4a0c','bold')}
   text(`${p.wert} %`,W/2,500,140,o?'#b06a12':'#a31d69','bold');
   text(I.bigLabel,W/2,550,28,'#6f6577');if(I.sub)text(I.sub,W/2,582,24,'#6f6577');
-  I.tiles.forEach((t,i)=>{const x=70+i*260;rr(x,605,240,150,22);g.fillStyle='#f8f1f8';g.fill();text(t[0],x+120,680,40,'#29243a','bold');text(t[1],x+120,727,22,'#6f6577')});
+  I.tiles.forEach((t,i)=>{const x=70+i*260+(3-I.tiles.length)*130;rr(x,605,240,150,22);g.fillStyle='#f8f1f8';g.fill();text(t[0],x+120,680,40,'#29243a','bold');text(t[1],x+120,727,22,'#6f6577')});
   let y=815;
   if(I.line){text(I.line,W/2,y-10,26,'#6f6577');y+=45}
   if(p.weak.length){y=wrap('Noch üben: '+p.weak.join(', '),W/2,y,30,'#29243a','bold',W-140,40)+50}
@@ -2366,6 +2364,8 @@ function saveImage(){
    ===================================================================== */
 const V_VAL=[0,25,50,75,100];
 const V_NAMES=['neu','erkannt','im Satz','mit Hilfe','sicher'];
+// Nur noch EINE Angabe statt der internen Stufen (ab 10.23, Romans Wunsch: weniger Zahlen, keine Fachbegriffe)
+const vSureLine=(n,N)=>n>=N?`<span>✓ Alle <b>${N}</b> Wörter sicher</span>`:`<span><b>${n} von ${N}</b> Wörtern sicher</span>`;
 /* Vorlesen nur mit englischer Stimme. Gibt es am Gerät keine, werden Höraufgaben weggelassen
    (sonst würde z. B. eine deutsche Stimme den englischen Text vorlesen). */
 let voiceCache=null;
@@ -2654,7 +2654,7 @@ function shellV(inner){
   const vtop=v.late&&!cur.preview?`<div class="row"><strong>${esc(vTitle(cur.unit))}</strong>${LBADGE}</div>${lateBar(v.late.f,s.pct)}`
     :`<div class="row"><strong>${esc(vTitle(cur.unit))}</strong><span class="note">Stand: <b>${s.pct} %</b></span></div><div class="progress"><div style="width:${s.pct}%"></div></div>`;
   app.innerHTML=`<section class="card compact">${vtop}
-  <div class="vdist">${s.sp?s.dv.map((_,k)=>`<span>an ${k+1} ${k?'Tagen':'Tag'}${k===s.dv.length-1?' ⭐':''} <b>${s.dd[k]}</b></span>`).reverse().join(''):`<span>sicher <b>${s.c[4]}</b></span>`}<span>1× ohne Hilfe <b>${s.one}</b></span><span>mit Hilfe <b>${s.c[3]-s.one}</b></span>${[2,1,0].map(i=>`<span>${V_NAMES[i]} <b>${s.c[i]}</b></span>`).join('')}</div><div id="clock" class="clock"></div></section>
+  <div class="vdist">${vSureLine(s.c[4],s.N)}</div><div id="clock" class="clock"></div></section>
   ${v.cur?.type!=='dayend'&&vDoneToday()?`<div class="fb good" style="margin:0 0 10px"><b>✓ Für heute bist du fertig (${s.pct} %).</b> Du übst gerade freiwillig – das erhöht deinen Stand heute nicht mehr. Für mehr Prozent: an einem <b>anderen Tag</b> kurz weiterüben. <button class="secondary small" data-act="vpause">Für heute aufhören</button></div>`:''}
   <section class="card" id="task">${inner}</section>
   <div class="nav"><button class="secondary small" data-act="${cur.preview?'teacher':'vpause'}">${cur.preview?'← Zur Lehrerseite':'⏸ Pause & sichern'}</button>${right}</div>`;
