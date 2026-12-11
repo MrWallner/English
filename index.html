@@ -276,7 +276,7 @@ const CONFIG = {
   flagAt: 6,               // ab so vielen Schnellklicks/Unsinn-Eingaben erscheint ein Hinweis auf der Karte
   maxReviews: 10,          // höchstens so viele Wiederholungsaufgaben pro Hausübung (je Fehler höchstens 2)
   readSecPerWord: 0.25,    // Lesetext: „Gelesen“-Knopf frühestens nach so vielen Sekunden pro Wort (sehr schneller Leser)
-  version: '10.23'
+  version: '10.24'
 };
 /* ===================================================================== */
 const UNITS = [], LOAD_ERRORS = [];
@@ -329,12 +329,15 @@ function md(text){
 const normName=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
 // Namen schön schreiben: „STEVEN berger“ → „Steven Berger“ (gemischte Schreibung wie „McDonald“ bleibt)
 const niceName=s=>String(s||'').trim().replace(/[,;]+$/,'').replace(/([A-Za-zÄÖÜäöüß]{4,})\.+$/,'$1').trim().replace(/\s+/g,' ').split(' ').map(w=>w.split('-').map(p=>p===p.toLowerCase()||p===p.toUpperCase()?p.charAt(0).toUpperCase()+p.slice(1).toLowerCase():p).join('-')).join(' ');
-function nameProblem(name){
-  const parts=name.split(' ').filter(Boolean);
+function nameProblem(name,k){
+  // Wer auf diesem Gerät schon unter genau diesem Namen gespeichert ist, kommt immer an seinen Stand – auch mit einem
+  // abgekürzten Namen aus der Zeit vor der Namensprüfung (10.24; vorher kamen solche Kinder nicht mehr an alte HÜs).
+  if(k&&store.users?.[userKey(name,k)])return null;
+  const parts=name.split(/\s+/).filter(Boolean);
   if(name.length<3||parts.length<2)return'Bitte gib deinen Vor- und Nachnamen ein.';
-  const last=parts[parts.length-1],letters=last.replace(/[^A-Za-zÄÖÜäöüß]/g,'');
+  const last=parts[parts.length-1],letters=last.replace(/[^\p{L}]/gu,'');   // alle Buchstaben (auch ć, š, ğ, é, Kyrillisch …)
   if(letters.length<2||(/\./.test(last)&&letters.length<=3))return'Bitte schreib deinen ganzen Nachnamen – nicht nur Anfangsbuchstaben.';
-  const first=parts[0],fl=first.replace(/[^A-Za-zÄÖÜäöüß]/g,'');
+  const first=parts[0],fl=first.replace(/[^\p{L}]/gu,'');
   if(fl.length<2||(/\./.test(first)&&fl.length<=3))return'Bitte schreib deinen ganzen Vornamen – nicht nur Anfangsbuchstaben.';
   return null;
 }
@@ -624,7 +627,7 @@ function nameSimilar(a,b){
   const A=normName(a).split(' '),B=normName(b).split(' ');if(normName(a)===normName(b))return true;
   if([...A].sort().join(' ')===[...B].sort().join(' '))return true;
   if(lev(A.join(' '),B.join(' '))<=2)return true;
-  const close=(x,y)=>x===y||(x.length>=3&&y.length>=3&&(x.startsWith(y)||y.startsWith(x)))||(Math.min(x.length,y.length)>=4&&lev(x,y)<=1);
+  const close=(x,y)=>x===y||(x.length>=3&&y.length>=3&&(x.startsWith(y)||y.startsWith(x)))||(Math.min(x.replace(/\./g,'').length,y.replace(/\./g,'').length)===1&&x[0]===y[0])||   /* „Lena H.“ ~ „Lena Huber“ (alter, abgekürzter Name) */(Math.min(x.length,y.length)>=4&&lev(x,y)<=1);
   const fa=A[0],la=A[A.length-1],fb=B[0],lb=B[B.length-1];
   return(fa===fb&&close(la,lb))||(la===lb&&close(fa,fb))||(fa===lb&&close(la,fb))||(la===fb&&close(fa,lb));
 }
@@ -650,7 +653,7 @@ function checkSimilar(ui,h,name,k){
 }
 function startHW(ui,h){
   const {name,k,lrs}=readUser();
-  const np=nameProblem(name);if(np){alert(np);$('#name').focus();return}
+  const np=nameProblem(name,k);if(np){alert(np);$('#name').focus();return}
   if(!k){alert('Bitte gib deine Klasse ein.');$('#klasse').focus();return}
   if(classBlocked(UNITS[ui],h,name,k)){if(!$('#name'))renderHome();return}
   if(checkSimilar(ui,h,name,k))return;
@@ -674,6 +677,7 @@ function startHW(ui,h){
   if(cur.d.late&&dl&&dl>Date.now()){cur.d.late=null;if(cur.d.finished&&cur.d.result?.status==='late'&&!cur.d.result.finished){cur.d.finished=null;cur.d.result=null}}   // Nachfrist = pünktlich
   if(FOCUS)cur.d.deadline=dl;   // die Frist kommt immer aus dem Link der Lehrkraft
   if(lrs&&!cur.d.finished)cur.d.lrs=true;   // einmal LRS-Modus = bleibt für diese HÜ (steht auf der Karte)
+  cur.lrsWish=!!lrs;   // ist die HÜ schon abgeschlossen: gilt beim Nacharbeiten/Weitermachen (10.24 – vorher ging das Häkchen dort verloren)
   save();
   if(!cur.d.finished&&hwClosed(cur.d)){endHW(closeStatus(cur.d));return}
   if(cur.d.needAdv&&!cur.d.finished){delete cur.d.needAdv;view='task';bkMsg=null;advance();return}   // Sicherung: alle Übungen erledigt → weiter zu Zusatzrunde/Lernkontrolle
@@ -1800,7 +1804,7 @@ function bkRestore(raw,fromImg){
   const {name,k}=readUser();bkMsg=null;
   const fail=html=>{bkMsg={ok:false,html};const el=$('#bkp');if(el)el.innerHTML=bkPanel();else renderHome()};
   if(!raw)return fail(fromImg?'In diesem Bild steckt keine Sicherung. Hast du das richtige Bild gewählt (es heißt „Sicherung_…“)? Sonst tipp den Code vom Bild ab.':'Bitte tippe zuerst deinen Code ein.');
-  const np=nameProblem(name);if(np)return fail(esc(np));
+  const np=nameProblem(name,k);if(np)return fail(esc(np));
   if(!k)return fail('Bitte gib zuerst oben deine Klasse ein.');
   let r;
   if(raw.includes(';')){   // Sicherungsbild „Alles sichern“: den Code für diese Aufgabe heraussuchen
@@ -2305,13 +2309,13 @@ function earlySection(p){
 function resumeEarly(){
   const d=cur?.d,p=d?.result;if(!canResumeEarly(p))return;
   if(!confirm(`Deine abgegebene Karte (${p.wert} %) gilt dann nicht mehr.\n\nAm Ende bekommst du eine neue Karte, die du wieder in edhu hochlädst.\n\nWeitermachen?`))return;
-  d.prevResult=p;d.finished=null;d.result=null;d.reopened=(d.reopened||0)+1;d.stepSec=0;save();view='task';render();window.scrollTo(0,0);
+  d.prevResult=p;d.finished=null;d.result=null;d.reopened=(d.reopened||0)+1;d.stepSec=0;if(cur.lrsWish)d.lrs=true;save();view='task';render();window.scrollTo(0,0);
 }
 function lateStart(){
   if(view==='card'&&cardData?.kind==='voc'){const v=cur.v,p=v.submitted;
     if(!lateOpen(cur.unit,cur.u))return;v.late??={f:p?(p.lf!=null?p.lf:p.wert):vStats(v,cur.unit).pct,at:Date.now()};v.submitted=null;save();view='vocab';vNextTask();return}
   const d=cur.d,p=d.result;if(!p||!lateOpen(cur.unit,cur.u))return;
-  d.late??={f:p.lf!=null?p.lf:p.wert,at:Date.now()};d.prevResult=p;d.finished=null;d.result=null;d.stepSec=0;save();view='task';render();window.scrollTo(0,0);
+  d.late??={f:p.lf!=null?p.lf:p.wert,at:Date.now()};d.prevResult=p;d.finished=null;d.result=null;d.stepSec=0;if(cur.lrsWish)d.lrs=true;save();view='task';render();window.scrollTo(0,0);
 }
 function drawCard(p){
   const W=900,H=1180,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
@@ -2566,7 +2570,7 @@ function vCheckWrite(){
 }
 function needUser(ui){
   const {name,k,lrs}=readUser();vLrsChoice=lrs;
-  const np=nameProblem(name);if(np){alert(np);$('#name').focus();return null}
+  const np=nameProblem(name,k);if(np){alert(np);$('#name').focus();return null}
   if(!k){alert('Bitte gib deine Klasse ein.');$('#klasse').focus();return null}
   if(ui!=null&&classBlocked(UNITS[ui],'V',name,k)){if(!$('#name'))renderHome();return null}
   if(ui!=null&&checkSimilar(ui,'V',name,k))return null;
@@ -3169,7 +3173,7 @@ document.addEventListener('click',e=>{
       let name,k;if(act==='sim-yes'){const u=store.users[b.dataset.key];if(!u)return;name=u.name;k=u.klasse}
       else{if(!simLast)return;name=simLast.name;k=simLast.k;simSkip.add(userKey(name,k))}
       pendingUser={name,k};if(b.dataset.h==='V')startVocab(+b.dataset.u);else startHW(+b.dataset.u,+b.dataset.h);return}
-    case'ov-go':{const name=($('#name')?.value||'').trim().replace(/\s+/g,' '),k=($('#klasse')?.value||'').trim(),np=nameProblem(name);
+    case'ov-go':{const name=($('#name')?.value||'').trim().replace(/\s+/g,' '),k=($('#klasse')?.value||'').trim(),np=nameProblem(name,k);
       ovTyped={name,k};if(np){ovMsg=esc(np);return renderMyOv()}if(!k){ovMsg='Bitte gib deine Klasse ein.';return renderMyOv()}
       if(OV.k&&classNorm(k)!==classNorm(OV.k)){ovMsg=`Dieser Link ist für die Klasse ${esc(OV.k)}. Frag Herrn Wallner nach dem richtigen Link.`;return renderMyOv()}
       ovTyped=null;store.last={name,klasse:k};save();ovEdit=false;return renderMyOv()}
